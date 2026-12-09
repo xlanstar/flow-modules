@@ -1,0 +1,8 @@
+{
+  "id": "dev.lanstar.anime4k",
+  "name": "Anime4K",
+  "version": "0.1.0",
+  "abi": 0,
+  "requires": ["display.node", "display.node.metal4"],
+  "license": "MIT"
+}

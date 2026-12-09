@@ -21,10 +21,9 @@ final class ShaderRunner {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else {
             throw Failure(description: "no Metal device")
         }
-        guard let url = Anime4KLibrary.url else { throw Failure(description: "no Anime4K.metallib") }
         self.device = device
         self.queue = queue
-        library = try device.makeLibrary(URL: url)
+        library = try device.makeLibrary(URL: TestResources.directory().appending(path: "Anime4K.metallib"))
     }
 
     func pipeline(_ function: String) throws -> any MTLComputePipelineState {
@@ -37,11 +36,7 @@ final class ShaderRunner {
 
     /// `source` as RGBA, row-major, through `shaders` to `width`×`height`, as RGBA floats.
     func render(_ shaders: [Anime4KShader], source: Picture, width: Int, height: Int) throws -> Picture {
-        let main = try texture(width: source.width, height: source.height, format: .rgba16Float)
-        main.replace(
-            region: MTLRegionMake2D(0, 0, source.width, source.height), mipmapLevel: 0,
-            withBytes: source.pixels.map(Float16.init), bytesPerRow: source.width * 8
-        )
+        let main = try texture(source)
         guard let commands = queue.makeCommandBuffer(), let encoder = commands.makeComputeCommandEncoder() else {
             throw Failure(description: "no command buffer")
         }
@@ -74,6 +69,35 @@ final class ShaderRunner {
         commands.waitUntilCompleted()
         if let error = commands.error { throw error }
         gpuTime = commands.gpuEndTime - commands.gpuStartTime
+        return picture(of: result)
+    }
+
+    /// `texture` scaled bilinearly to `width`×`height`, as mpv's `--scale=bilinear`.
+    func scale(_ texture: any MTLTexture, width: Int, height: Int) throws -> Picture {
+        guard let commands = queue.makeCommandBuffer(), let encoder = commands.makeComputeCommandEncoder() else {
+            throw Failure(description: "no command buffer")
+        }
+        let result = try self.texture(width: width, height: height, format: .rgba32Float)
+        try dispatch("anime4k_resample", reads: [texture], output: result, encoder: encoder)
+        encoder.endEncoding()
+        commands.commit()
+        commands.waitUntilCompleted()
+        if let error = commands.error { throw error }
+        return picture(of: result)
+    }
+
+    /// `picture` in a shared `rgba16Float` texture, as the picture a node reads.
+    func texture(_ picture: Picture) throws -> any MTLTexture {
+        let texture = try texture(width: picture.width, height: picture.height, format: .rgba16Float)
+        texture.replace(
+            region: MTLRegionMake2D(0, 0, picture.width, picture.height), mipmapLevel: 0,
+            withBytes: picture.pixels.map(Float16.init), bytesPerRow: picture.width * 8
+        )
+        return texture
+    }
+
+    private func picture(of result: any MTLTexture) -> Picture {
+        let (width, height) = (result.width, result.height)
         var pixels = [Float](repeating: 0, count: width * height * 4)
         result.getBytes(&pixels, bytesPerRow: width * 16, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
         return Picture(width: width, height: height, pixels: pixels)
@@ -102,7 +126,7 @@ final class ShaderRunner {
         return CGSize(width: texture.width, height: texture.height)
     }
 
-    private func texture(width: Int, height: Int, format: MTLPixelFormat) throws -> any MTLTexture {
+    func texture(width: Int, height: Int, format: MTLPixelFormat) throws -> any MTLTexture {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: width, height: height, mipmapped: false)
         descriptor.usage = [.shaderRead, .shaderWrite]
         descriptor.storageMode = .shared

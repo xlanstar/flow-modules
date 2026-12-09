@@ -1,6 +1,6 @@
 # Anime4K for Flow
 
-[Flow](https://flow.lanstar.dev) 的第三方模組（`dev.lanstar.anime4k`）：把 [Anime4K](https://github.com/bloc97/Anime4K) v4.0.1（commit `4029bf7`，MIT）的 mpv GLSL 改寫成 Metal Shading Language。目前只有 shader 與驗證；之後以 Display Graph 節點（`display.node.metal4`）註冊。
+[Flow](https://flow.lanstar.dev) 的第三方模組（`dev.lanstar.anime4k`）：把 [Anime4K](https://github.com/bloc97/Anime4K) v4.0.1（commit `4029bf7`，MIT）的 mpv GLSL 改寫成 Metal Shading Language，以 Display Graph 節點（`display.node.metal4`）執行。啟用即套用 Anime4K 的 Mode A（HQ）：Clamp_Highlights → Restore_CNN_VL → Upscale_CNN_x2_VL → AutoDownscalePre_x2 → AutoDownscalePre_x4 → Upscale_CNN_x2_M；沒有設定，之後加模式選擇。
 
 ## 內容
 
@@ -10,6 +10,22 @@
 
 涵蓋官方模式用到的 23 個 shader：`Clamp_Highlights`、`Restore_CNN_{S,M,L,VL,UL}`、`Restore_CNN_Soft_{S,M,L,VL,UL}`、`Upscale_CNN_x2_{S,M,L,VL,UL}`、`Upscale_Denoise_CNN_x2_{S,M,L,VL,UL}`、`AutoDownscalePre_x2`、`AutoDownscalePre_x4`。
 
+## 安裝與建置
+
+需要 Apple Silicon、macOS 26、Swift 6.2，以及支援 `display.node.metal4` 的 Flow 與 `flow-module`。
+
+```sh
+scripts/build.sh                 # → .build/flow-module/dev.lanstar.anime4k-0.1.0.flowmodule
+flow-module verify .build/flow-module/dev.lanstar.anime4k-0.1.0.flowmodule
+flow-module install .build/flow-module/dev.lanstar.anime4k-0.1.0.flowmodule   # 或在 Finder 開啟
+```
+
+`scripts/build.sh` 把 `Shaders/` 編成 `Anime4K.metallib`，以 `flow-module build --resources` 放進 `Contents/Resources/`；`FLOW_MODULE` 可指定 `flow-module` 的路徑。
+
+## 節點
+
+每個 shader 的每個 pass 一個節點（Mode A 共 49 個），依模式順序註冊，同 mpv 的 `glsl-shaders`。`configure` 依 `//!WHEN`、`//!WIDTH`／`//!HEIGHT` 決定輸出或略過（如 1x 時不放大）；`//!SAVE` 為其他名稱時以 `savedTexture` 存成 `dev.lanstar.anime4k.<shader>.<名稱>`，之後的 pass 以 `bindings` 讀取。入口在 `Sources/Anime4K/Anime4KModule.swift`，節點在 `Anime4KPassNode.swift`。
+
 ## 驗證
 
 ```sh
@@ -18,11 +34,15 @@ scripts/make-goldens.py      # mpv 的參考輸出寫到 goldens/（不提交；
 swift test
 ```
 
-測試以一般 Metal compute 依 mpv 的 hook 順序執行 kernel，與 mpv gpu-next 對同一張圖的 16-bit 截圖比對 R'G'B' 的 PSNR（門檻 40 dB）：每個 shader 單獨、每個官方模式在 1x、1.5x、2x、3x、4x。沒有 `goldens/` 時略過該測試。
+- `GoldenTests`：以一般 Metal compute 依 mpv 的 hook 順序執行 kernel，與 mpv gpu-next 對同一張圖的 16-bit 截圖比對 R'G'B' 的 PSNR（門檻 40 dB）：每個 shader 單獨、每個官方模式在 1x、1.5x、2x、3x、4x。
+- `NodeGoldenTests`：模組的節點經 `FlowModuleSDKTesting` 的 `TestHost` 依 Flow 的規則在 GPU 執行；Mode A 的每個 shader 與整個模式（1x～4x）同樣與 mpv 比對。
+- `ModuleTests`：註冊順序、descriptor、`configure` 的略過與尺寸、`encode` 不配置記憶體、停用後釋放。
+
+沒有 `goldens/` 時略過與 mpv 比對的測試。
 
 ## 依賴
 
-節點實作時依賴 Flow 的 `FlowModuleSDK`，先用本機路徑 `../flow/Packages/ModuleSDK`，之後改為 `flow-module-sdk` 的發行版本。`Plugins/MetalLibraryPlugin` 把 `Shaders/` 編成 `Anime4K.metallib`，SDK 提供同樣的 plugin 後改用它。
+`FlowModuleSDK` 先用本機路徑 `../flow/Packages/ModuleSDK`，之後改為 `flow-module-sdk` 的發行版本。`Plugins/MetalLibraryPlugin` 為測試編出 `Anime4K.metallib`，SDK 提供同樣的 plugin 後改用它。
 
 ## 授權
 
