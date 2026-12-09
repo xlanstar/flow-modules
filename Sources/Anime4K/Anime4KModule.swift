@@ -6,8 +6,8 @@ public func flowModuleV0(host: UnsafeRawPointer?, module: UnsafeMutableRawPointe
     FlowModuleSDK.entry(Anime4KModule.self, host: host, module: module, error: error)
 }
 
-/// Registers one node per pass of a mode's shaders, in the mode's order: modules' nodes at a hook run in registration
-/// order, as mpv runs `glsl-shaders`.
+/// Registers a node per shader of a mode, one per hook for a shader at two, in the mode's order: modules' nodes at a hook
+/// run in registration order, as mpv runs `glsl-shaders`.
 final class Anime4KModule: FlowModule {
     static let id = "dev.lanstar.anime4k"
     static let uses: Set<Capability> = [.displayNode, .displayNodeMetal4]
@@ -27,11 +27,14 @@ final class Anime4KModule: FlowModule {
         }
     }
 
-    static func nodes(mode name: String, library: ShaderLibrary) throws -> [Anime4KPassNode] {
+    static func nodes(mode name: String, library: ShaderLibrary) throws -> [Anime4KShaderNode] {
         guard let mode = Anime4KMode.official.first(where: { $0.name == name }) else { throw ModuleError(.failed, "no mode \(name)") }
         return try mode.shaders.flatMap { name in
             guard let shader = Anime4KShader.named(name) else { throw ModuleError(.failed, "no shader \(name)") }
-            return shader.passes.indices.map { Anime4KPassNode(shader: shader, pass: $0, library: library) }
+            let hooks = shader.passes.map(\.hook).reduce(into: [Anime4KHook]()) { hooks, hook in
+                if !hooks.contains(hook) { hooks.append(hook) }
+            }
+            return hooks.map { Anime4KShaderNode(shader: shader, hook: $0, library: library) }
         }
     }
 }

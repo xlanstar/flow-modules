@@ -28,20 +28,20 @@ struct NodeGraph {
                     scaledSize: output,
                     bindings: Dictionary(uniqueKeysWithValues: zip(node.descriptor.bindings, bound.map(\.spec)))
                 )
-                guard let output = try? node.configure(input: spec, context: context) else {
+                guard let textures = try? node.configure(input: spec, context: context) else {
                     skipped.append(node.id)
                     continue
                 }
                 let texture = try node.run(
                     input: Metal4NodeTexture(texture: picture),
-                    output: output,
+                    textures: textures,
                     bindings: bound.map { Metal4NodeTexture(texture: $0.texture) }
                 )
                 if let saved = node.descriptor.savedTexture {
-                    namespace[saved] = (texture, output)
+                    namespace[saved] = (texture, textures.output)
                 } else {
-                    (picture, spec) = (texture, output)
-                    if hook == .main { namespace["MAIN"] = (texture, output) }
+                    (picture, spec) = (texture, textures.output)
+                    if hook == .main { namespace["MAIN"] = (texture, textures.output) }
                 }
             }
         }

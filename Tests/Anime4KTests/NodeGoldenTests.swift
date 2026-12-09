@@ -24,7 +24,7 @@ struct NodeGoldenTests {
         let source = try Picture(raw: GoldenTests.directory.appending(path: "source.rgb24"), UInt8.self, width: manifest.width, height: manifest.height)
         let input = try runner.texture(source)
         let shaders = ModuleTests.modeA.map { name in
-            ("shader-Anime4K_\(name)", host.displayNodes.filter { $0.id.hasPrefix("dev.lanstar.anime4k.\(name).") })
+            ("shader-Anime4K_\(name)", host.displayNodes.filter { $0.id.split(separator: ".")[3] == name })
         }
         let modes = manifest.cases.filter { $0.id.hasPrefix("mode-A-HQ-") }.map { ($0.id, host.displayNodes) }
         #expect(modes.count == 5)

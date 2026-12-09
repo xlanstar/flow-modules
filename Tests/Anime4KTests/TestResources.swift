@@ -1,9 +1,10 @@
+@testable import Anime4K
 import Foundation
 
-/// What `ModuleHost.resourcesDirectory()` returns in the tests: where the package's plugin put Anime4K.metallib.
+/// What `ModuleHost.resourcesDirectory()` returns in the tests: where FlowModuleShaders put Anime4K.metallib.
 enum TestResources {
     struct Missing: Error, CustomStringConvertible {
-        let description = "no Anime4K.metallib in the tests' bundle; build without --skip-build"
+        let description = "no Anime4K.metallib in the module's resource bundle"
     }
 
     static func directory() throws -> URL {
