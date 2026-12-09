@@ -1,0 +1,5 @@
+.build/
+.swiftpm/
+/tmp/
+/goldens/
+__pycache__/
