@@ -23,7 +23,7 @@ FILES = {
 }
 
 QUALITIES = {"C4F16": "Fast", "C4F32": "HQ"}
-VARIANTS = {"": "Neutral", "DS": "Sharp", "DN": "Soft"}
+VARIANTS = {"": "Neutral", "DS": "Denoise + Sharpen", "DN": "Denoise + Soften"}
 
 
 def fetch():

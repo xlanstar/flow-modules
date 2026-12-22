@@ -27,8 +27,8 @@ struct ArtCNNUpscaleType: NodeType {
     var title: String { "ArtCNN" }
     var parameters: [NodeParameter] {
         [
-            NodeParameter(name: "quality", title: "Quality", kind: .choice(["Fast", "HQ"]), defaultValue: .string("Fast")),
-            NodeParameter(name: "variant", title: "Variant", kind: .choice(["Neutral", "Sharp", "Soft"]), defaultValue: .string("Neutral")),
+            NodeParameter(name: "quality", title: "Quality", kind: .choice(["HQ", "Fast"]), defaultValue: .string("Fast")),
+            NodeParameter(name: "variant", title: "Variant", kind: .choice(["Neutral", "Denoise + Sharpen", "Denoise + Soften"]), defaultValue: .string("Neutral")),
         ]
     }
 

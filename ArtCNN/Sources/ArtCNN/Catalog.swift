@@ -14,7 +14,7 @@ extension ArtCNNShader {
             ]
         ),
         ArtCNNShader(
-            name: "C4F16_DS", quality: "Fast", variant: "Sharp",
+            name: "C4F16_DS", quality: "Fast", variant: "Denoise + Sharpen",
             scratchCount: 8,
             dispatches: [
                 Dispatch(function: "c4f16_ds_0", textures: [.input, .scratch(0), .scratch(1), .scratch(2), .scratch(3)]),
@@ -25,7 +25,7 @@ extension ArtCNNShader {
             ]
         ),
         ArtCNNShader(
-            name: "C4F16_DN", quality: "Fast", variant: "Soft",
+            name: "C4F16_DN", quality: "Fast", variant: "Denoise + Soften",
             scratchCount: 8,
             dispatches: [
                 Dispatch(function: "c4f16_dn_0", textures: [.input, .scratch(0), .scratch(1), .scratch(2), .scratch(3)]),
@@ -47,7 +47,7 @@ extension ArtCNNShader {
             ]
         ),
         ArtCNNShader(
-            name: "C4F32_DS", quality: "HQ", variant: "Sharp",
+            name: "C4F32_DS", quality: "HQ", variant: "Denoise + Sharpen",
             scratchCount: 16,
             dispatches: [
                 Dispatch(function: "c4f32_ds_0", textures: [.input, .scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)]),
@@ -58,7 +58,7 @@ extension ArtCNNShader {
             ]
         ),
         ArtCNNShader(
-            name: "C4F32_DN", quality: "HQ", variant: "Soft",
+            name: "C4F32_DN", quality: "HQ", variant: "Denoise + Soften",
             scratchCount: 16,
             dispatches: [
                 Dispatch(function: "c4f32_dn_0", textures: [.input, .scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)]),

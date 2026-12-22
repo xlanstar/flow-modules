@@ -19,10 +19,10 @@ struct BenchmarkTests {
                 times[index] += try module.node(shader).gpuTimes(source, scaledSize: PixelSize(width: 3840, height: 2160), frames: 10)
             }
         }
-        print("1080p to 2160p; with other load on the GPU, compare the minimum\nshader        min ms  median ms")
+        print("1080p to 2160p; with other load on the GPU, compare the minimum\nshader                    min ms  median ms")
         for (shader, times) in zip(ArtCNNShader.all, times) {
             let sorted = times.sorted().map { $0 / .milliseconds(1) }
-            let name = "\(shader.quality) \(shader.variant)".padding(toLength: 13, withPad: " ", startingAt: 0)
+            let name = "\(shader.quality) \(shader.variant)".padding(toLength: 25, withPad: " ", startingAt: 0)
             print(name + String(format: "%7.2f%11.2f", sorted[0], sorted[sorted.count / 2]))
         }
     }

@@ -8,8 +8,8 @@
 
 | 參數 | 值 |
 | --- | --- |
-| `quality` | `Fast`（預設，C4F16）；`HQ`（C4F32，細節與線條較準，約 4 倍的 GPU 時間） |
-| `variant` | `Neutral`（預設，忠於來源）；`Sharp`（DS，去除壓縮雜訊並銳化）；`Soft`（DN，去除壓縮雜訊，線條較柔和） |
+| `quality` | `HQ`（C4F32，細節與線條較準，約 4 倍的 GPU 時間）、`Fast`（預設，C4F16） |
+| `variant` | `Neutral`（預設，忠於來源）、`Denoise + Sharpen`（DS，降噪並銳化）、`Denoise + Soften`（DN，降噪並柔化） |
 
 - 只重建亮度；色度由 Flow 以 bilinear 放大到新的尺寸。RGB 來源沒有亮度平面，不執行。
 - 畫面的寬、高都放大超過 1.3 倍時才執行。輸出不是 2 倍時，其餘由 Flow 縮放。
@@ -22,7 +22,7 @@
 | `Fast` | 2.8 ms | 約 18 ms | 133 MB |
 | `HQ` | 11.5 ms | 約 72 ms | 265 MB |
 
-估計為依 GPU 運算速度換算，未在 M1 上執行：基本款的 M1 適合以 `Fast` 播放 24、30 fps；`HQ` 的 24 fps 約需 M1 Pro，60 fps 約需 M2 Max。來不及時 Flow 會自動略過。
+估計為依 GPU 運算速度換算，未在 M1 上執行：基本款的 M1 適合以 `Fast` 播放 24、30 fps；`HQ` 建議用於 Max 級的 GPU。來不及時 Flow 會自動略過。
 
 ## 開發
 

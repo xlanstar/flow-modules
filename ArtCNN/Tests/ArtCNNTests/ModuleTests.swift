@@ -21,15 +21,15 @@ struct ModuleTests {
         #expect(module.type.title == "ArtCNN")
         #expect(module.type.graph == .display)
         #expect(module.type.parameters == [
-            NodeParameter(name: "quality", title: "Quality", kind: .choice(["Fast", "HQ"]), defaultValue: .string("Fast")),
-            NodeParameter(name: "variant", title: "Variant", kind: .choice(["Neutral", "Sharp", "Soft"]), defaultValue: .string("Neutral")),
+            NodeParameter(name: "quality", title: "Quality", kind: .choice(["HQ", "Fast"]), defaultValue: .string("Fast")),
+            NodeParameter(name: "variant", title: "Variant", kind: .choice(["Neutral", "Denoise + Sharpen", "Denoise + Soften"]), defaultValue: .string("Neutral")),
         ])
     }
 
     @Test func makesTheShaderOfTheArguments() throws {
         let expected = [
-            "Fast Neutral": "C4F16", "Fast Sharp": "C4F16_DS", "Fast Soft": "C4F16_DN",
-            "HQ Neutral": "C4F32", "HQ Sharp": "C4F32_DS", "HQ Soft": "C4F32_DN",
+            "Fast Neutral": "C4F16", "Fast Denoise + Sharpen": "C4F16_DS", "Fast Denoise + Soften": "C4F16_DN",
+            "HQ Neutral": "C4F32", "HQ Denoise + Sharpen": "C4F32_DS", "HQ Denoise + Soften": "C4F32_DN",
         ]
         #expect(ArtCNNShader.all.count == expected.count)
         for shader in ArtCNNShader.all {
