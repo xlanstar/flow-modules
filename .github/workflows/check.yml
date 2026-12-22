@@ -1,0 +1,73 @@
+# Runs scripts/check.sh for every module on every pull request and push to main, and weekly against Flow's main, so that a
+# change of its SDK or ABI that breaks a module shows before Flow is released.
+# The hosted runners have no Metal 4 GPU: what runs shaders, such as the comparison with mpv, is skipped there and runs
+# locally, so the goldens are not committed.
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}-${{ github.event_name }}
+  # A newer PR push supersedes the older run; every main commit keeps its result.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    # Same runner and Xcode (.xcode-version) as Flow's check.yml.
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # Add `released` once flow-module-sdk and flow-module 0.3.0 are out; until then it cannot resolve.
+        sdk: [main]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up tools
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_$(<.xcode-version).app"
+          xcodebuild -version
+          # The Metal Toolchain is a separate Xcode component that the image may lack.
+          xcrun metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
+
+      - name: Check out Flow
+        if: matrix.sdk == 'main'
+        uses: actions/checkout@v7
+        with:
+          repository: xlanstar/flow
+          path: flow
+          persist-credentials: false
+
+      - name: Use Flow's SDK
+        if: matrix.sdk == 'main'
+        id: flow
+        run: |
+          echo "FLOW_SDK=$PWD/flow/Packages/ModuleSDK" >>"$GITHUB_ENV"
+          echo "commit=$(git -C flow rev-parse HEAD)" >>"$GITHUB_OUTPUT"
+
+      - name: Cache flow-module
+        if: matrix.sdk == 'main'
+        uses: actions/cache@v6
+        with:
+          # check.sh builds it again when its stamp does not match Flow's sources, so an older one is safe.
+          path: .build/tools
+          key: flow-module-${{ steps.flow.outputs.commit }}
+          restore-keys: flow-module-
+
+      - name: Install the released flow-module
+        if: matrix.sdk == 'released'
+        run: HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet xlanstar/tap/flow-module
+
+      - run: scripts/check.sh
