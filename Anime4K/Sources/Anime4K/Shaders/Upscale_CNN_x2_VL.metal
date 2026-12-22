@@ -666,8 +666,8 @@ using namespace metal;
                                                                                            texture2d<half> sum0 [[texture(2)]],
                                                                                            texture2d<half> sum1 [[texture(3)]],
                                                                                            texture2d<half> sum2 [[texture(4)]],
-                                                                                           texture2d<half> MAIN [[texture(5)]],
-                                                                                           texture2d<half, access::write> output [[texture(6)]],
+                                                                                           texture2d<float> MAIN [[texture(5)]],
+                                                                                           texture2d<float, access::write> output [[texture(6)]],
                                                                                            uint2 gid [[thread_position_in_grid]]) {
     if (!band.place(gid, 0)) { return; }
     half4 r0 = half4(0.00590038h, 0.03082865h, 0.002111702h, -0.03330112h);

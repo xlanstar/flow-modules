@@ -114,8 +114,8 @@ using namespace metal;
 // Anime4K-v3.2-Upscale-CNN-x2-(S)-Conv-4x3x3x8
 [[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void upscale_cnn_x2_s_3(constant shared::Band &band [[buffer(0)]],
                                                                                           texture2d<half> conv2d_2_tf [[texture(0)]],
-                                                                                          texture2d<half> MAIN [[texture(1)]],
-                                                                                          texture2d<half, access::write> output [[texture(2)]],
+                                                                                          texture2d<float> MAIN [[texture(1)]],
+                                                                                          texture2d<float, access::write> output [[texture(2)]],
                                                                                           uint2 gid [[thread_position_in_grid]]) {
     if (!band.place(gid, 0)) { return; }
     half4 r0 = half4(-0.00346731h, -0.0046263863h, -0.004627155h, -0.0057769152h);

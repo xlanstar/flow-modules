@@ -248,8 +248,8 @@ using namespace metal;
 [[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void upscale_cnn_x2_m_6(constant shared::Band &band [[buffer(0)]],
                                                                                           texture2d<half> conv2d_5_tf [[texture(0)]],
                                                                                           texture2d<half> sum0 [[texture(1)]],
-                                                                                          texture2d<half> MAIN [[texture(2)]],
-                                                                                          texture2d<half, access::write> output [[texture(3)]],
+                                                                                          texture2d<float> MAIN [[texture(2)]],
+                                                                                          texture2d<float, access::write> output [[texture(3)]],
                                                                                           uint2 gid [[thread_position_in_grid]]) {
     if (!band.place(gid, 0)) { return; }
     half4 r0 = half4(0.02021373h, 0.0014037411h, 0.0012718709h, 0.017278494h);

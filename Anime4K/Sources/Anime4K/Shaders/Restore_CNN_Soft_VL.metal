@@ -711,8 +711,8 @@ using namespace metal;
                                                                                              texture2d<half> conv2d_6_tf [[texture(0)]],
                                                                                              texture2d<half> conv2d_6_tf1 [[texture(1)]],
                                                                                              texture2d<half> sum0 [[texture(2)]],
-                                                                                             texture2d<half> MAIN [[texture(3)]],
-                                                                                             texture2d<half, access::write> output [[texture(4)]],
+                                                                                             texture2d<float> MAIN [[texture(3)]],
+                                                                                             texture2d<float, access::write> output [[texture(4)]],
                                                                                              uint2 gid [[thread_position_in_grid]]) {
     if (!band.place(gid, 0)) { return; }
     half4 r0 = half4(-0.20551574h, 0.073114716h, -0.21843387h, -0.28057778h);
@@ -817,5 +817,5 @@ using namespace metal;
     s0 += half4x4(-0.013106142h, -0.017057793h, -0.014653614h, 0.0h, -0.04254173h, -0.043040022h, -0.041918345h, 0.0h, -0.011146975h, -0.0043820064h, -0.003768677h, 0.0h, -0.0027743059h, -0.0114479h, -0.0082087545h, 0.0h) * max(-r0, 0.0h);
     s0 += half4x4(0.026366957h, 0.02789826h, 0.027239393h, 0.0h, -0.006712127h, -0.0035723334h, -0.0032348586h, 0.0h, -0.04960562h, -0.062758155h, -0.058574595h, 0.0h, -0.02896146h, -0.020999067h, -0.021301663h, 0.0h) * max(r1, 0.0h);
     s0 += half4x4(-0.10087762h, -0.10447133h, -0.1005168h, 0.0h, -0.04165659h, -0.04558967h, -0.040086865h, 0.0h, 0.0016493691h, 0.0055392827h, 0.0070476984h, 0.0h, -0.018665023h, -0.035552308h, -0.03375731h, 0.0h) * max(-r1, 0.0h);
-    output.write(s0 + MAIN.read(band.pixel(gid)), band.pixel(gid));
+    output.write(float4(s0) + MAIN.read(band.pixel(gid)), band.pixel(gid));
 }

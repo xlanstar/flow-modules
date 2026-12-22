@@ -248,8 +248,8 @@ using namespace metal;
 [[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void restore_cnn_m_6(constant shared::Band &band [[buffer(0)]],
                                                                                        texture2d<half> conv2d_5_tf [[texture(0)]],
                                                                                        texture2d<half> sum0 [[texture(1)]],
-                                                                                       texture2d<half> MAIN [[texture(2)]],
-                                                                                       texture2d<half, access::write> output [[texture(3)]],
+                                                                                       texture2d<float> MAIN [[texture(2)]],
+                                                                                       texture2d<float, access::write> output [[texture(3)]],
                                                                                        uint2 gid [[thread_position_in_grid]]) {
     if (!band.place(gid, 0)) { return; }
     half4 r0 = half4(0.013687534h, -0.08185164h, -0.04755438h, 0.290178h);
@@ -286,5 +286,5 @@ using namespace metal;
     s0 += half4x4(0.02655948h, 0.041905303h, 0.03861737h, 0.0h, 0.048471425h, 0.049788587h, 0.050447535h, 0.0h, 0.12092813h, 0.13564217h, 0.12613249h, 0.0h, -0.0023508538h, 0.0012828974h, 0.0028730957h, 0.0h) * max(-conv2d_5_tf_0, 0.0h);
     s0 += half4x4(0.0084758485h, 0.008800083h, 0.008206044h, 0.0h, -0.056123603h, -0.06610845h, -0.060320783h, 0.0h, -0.081793964h, -0.101638645h, -0.096699014h, 0.0h, -0.04402356h, -0.04177539h, -0.03829645h, 0.0h) * max(r0, 0.0h);
     s0 += half4x4(0.10676299h, 0.118409514h, 0.10618478h, 0.0h, -0.05880252h, -0.06488367h, -0.06432695h, 0.0h, 0.019221924h, 0.017602798h, 0.017413978h, 0.0h, -0.07512528h, -0.080483615h, -0.066218294h, 0.0h) * max(-r0, 0.0h);
-    output.write(s0 + MAIN.read(band.pixel(gid)), band.pixel(gid));
+    output.write(float4(s0) + MAIN.read(band.pixel(gid)), band.pixel(gid));
 }

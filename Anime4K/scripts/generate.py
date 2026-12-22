@@ -16,7 +16,8 @@ mpv runs a CNN as one pass per saved texture. The same rules turn every CNN into
 - Bands: the kernels run on one band of the picture after another (`DispatchList`), so each computes the rows beyond the
   band's that later layers read: `margin`, one for each of them.
 
-The arithmetic is half precision, twice as fast as float; scripts/make-goldens.py and the tests check what it costs.
+The arithmetic is half precision, much faster than float, but for the sum with MAIN, whose rounding showed the most;
+scripts/make-goldens.py and the tests check what it costs.
 """
 
 import re
@@ -143,7 +144,8 @@ def parse(path):
 
 
 class Kernel:
-    """A kernel under construction. `textures`: its arguments in order, as (name, access, what Swift binds)."""
+    """A kernel under construction. `textures`: its arguments in order, as (name, `texture2d`'s arguments, what Swift
+    binds)."""
 
     def __init__(self, function, description, margin):
         self.function = function
@@ -151,9 +153,9 @@ class Kernel:
         self.textures = []
         self.lines = [f"if (!band.place(gid, {margin})) {{ return; }}"]
 
-    def bind(self, name, access, source):
+    def bind(self, name, kind, source):
         if all(bound[0] != name for bound in self.textures):
-            self.textures.append((name, access, source))
+            self.textures.append((name, kind, source))
 
     def add(self, line):
         self.lines.append(line)
@@ -170,7 +172,7 @@ class Kernel:
     def source(self):
         name = f"{KERNEL} {self.function}"
         indent = " " * (len(name) + 1)
-        arguments = [f"texture2d<half{access}> {name} [[texture({n})]]" for n, (name, access, _) in enumerate(self.textures)]
+        arguments = [f"texture2d<{kind}> {name} [[texture({n})]]" for n, (name, kind, _) in enumerate(self.textures)]
         signature = f",\n{indent}".join(["constant shared::Band &band [[buffer(0)]]", *arguments, "uint2 gid [[thread_position_in_grid]]"])
         body = "\n".join(f"    {line}" for line in self.lines)
         return f"// {self.description}\n{name}({signature}) {{\n{body}\n}}\n"
@@ -213,7 +215,7 @@ def port(name, path):
         for texture in inputs:
             if texture != "MAIN" and texture not in [pass_.save for pass_ in layers[n - 1]]:
                 layer[0].unsupported(f"read of {texture}, which is not of the layer before")
-            kernel.bind(texture, "", slots[texture])
+            kernel.bind(texture, "half", slots[texture])
         for i, pass_ in enumerate(layer):
             kernel.add(f"half4 r{i} = half4({halves(pass_.bias)});")
         kernel.add("half4 t;")
@@ -224,7 +226,7 @@ def port(name, path):
                 kernel.add_terms(f"r{i}", pass_.taps[texture, offset], texel)
         if not is_last:
             for i, pass_ in enumerate(layer):
-                kernel.bind(pass_.save, ", access::write", slots[pass_.save])
+                kernel.bind(pass_.save, "half, access::write", slots[pass_.save])
                 kernel.add(f"{pass_.save}.write(r{i}, gid);")
         results = {pass_.save: f"r{i}" for i, pass_ in enumerate(layer)}
         pending += [save for save in results if save in summed]
@@ -232,10 +234,10 @@ def port(name, path):
             texels = {**{texture: f"{texture}_0" for texture in inputs}, **results}
             for i, pass_ in enumerate(sums):
                 if has_sums:
-                    kernel.bind(f"sum{i}", "" if is_last else ", access::read_write", f".scratch({2 * width + i})")
+                    kernel.bind(f"sum{i}", "half" if is_last else "half, access::read_write", f".scratch({2 * width + i})")
                     kernel.add(f"half4 s{i} = sum{i}.read(gid);")
                 else:
-                    kernel.bind(f"sum{i}", ", access::write", f".scratch({2 * width + i})")
+                    kernel.bind(f"sum{i}", "half, access::write", f".scratch({2 * width + i})")
                     kernel.add(f"half4 s{i} = half4({halves(pass_.bias)});")
                 for texture in pending:
                     unread.discard(texture)
@@ -247,15 +249,15 @@ def port(name, path):
         if is_last:
             if sums:
                 results = {pass_.save: f"s{i}" for i, pass_ in enumerate(sums)}
-            kernel.bind("MAIN", "", ".input")
-            kernel.bind("output", ", access::write", ".output")
+            kernel.bind("MAIN", "float", ".input")
+            kernel.bind("output", "float, access::write", ".output")
             if set(results) != (set(depth_to_space.channels) if depth_to_space else {"MAIN"}):
                 layer[0].unsupported("result")
             if depth_to_space:
                 channels = [results[texture] for texture in depth_to_space.channels]
                 kernel.add(f"a4k::write_x2(output, MAIN, band.pixel(gid), half4x4({', '.join(channels)}));")
             else:
-                kernel.add(f"output.write({results['MAIN']} + {sample('MAIN', (0, 0))}, band.pixel(gid));")
+                kernel.add(f"output.write(float4({results['MAIN']}) + {sample('MAIN', (0, 0))}, band.pixel(gid));")
     if unread:
         sums[0].unsupported(f"read of {sorted(unread)}, which no layer saves")
     scratch = 2 * width + len(sums)

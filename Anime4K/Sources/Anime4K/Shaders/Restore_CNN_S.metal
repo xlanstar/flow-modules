@@ -114,8 +114,8 @@ using namespace metal;
 // Anime4K-v4.0-Restore-CNN-(S)-Conv-3x3x3x8
 [[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void restore_cnn_s_3(constant shared::Band &band [[buffer(0)]],
                                                                                        texture2d<half> conv2d_2_tf [[texture(0)]],
-                                                                                       texture2d<half> MAIN [[texture(1)]],
-                                                                                       texture2d<half, access::write> output [[texture(2)]],
+                                                                                       texture2d<float> MAIN [[texture(1)]],
+                                                                                       texture2d<float, access::write> output [[texture(2)]],
                                                                                        uint2 gid [[thread_position_in_grid]]) {
     if (!band.place(gid, 0)) { return; }
     half4 r0 = half4(-0.0052927984h, -0.0060193934h, -0.0048643993h, 0.0h);
@@ -147,5 +147,5 @@ using namespace metal;
     t = conv2d_2_tf.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(1, 1));
     r0 += half4x4(0.07975598h, 0.09597654h, 0.08997132h, 0.0h, -0.07844719h, -0.07880916h, -0.06835411h, 0.0h, 0.05668995h, 0.050163813h, 0.053357534h, 0.0h, -0.020040333h, -0.019867316h, -0.01907621h, 0.0h) * max(t, 0.0h);
     r0 += half4x4(0.060199022h, 0.06482763h, 0.059514645h, 0.0h, 0.026998974h, 0.028776823h, 0.024897143h, 0.0h, 0.17968474h, 0.19337215h, 0.16760105h, 0.0h, 0.0075838566h, 0.010503482h, 0.011993149h, 0.0h) * max(-t, 0.0h);
-    output.write(r0 + MAIN.read(band.pixel(gid)), band.pixel(gid));
+    output.write(float4(r0) + MAIN.read(band.pixel(gid)), band.pixel(gid));
 }
