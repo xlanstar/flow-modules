@@ -57,14 +57,16 @@ TYPES = """#extension GL_EXT_shader_explicit_arithmetic_types_float16 : enable
 class ComputePass(Pass):
     DIRECTIVES = Pass.DIRECTIVES | {"COMPUTE"}
 
-    def expect(self, body, texels, actual=None):
-        """Checks the code, and the directives of a pass that writes `texels` for each of LUMA's."""
+    def expect(self, body, texels, group=(12, 16), actual=None):
+        """Checks the code, and the directives of a pass that writes `texels` for each of LUMA's, `group` in a threadgroup
+        of 12 x 16."""
         for line, expected in zip(actual or self.body, body):
             if line != expected:
                 self.unsupported(f"{line!r}, not {expected!r}")
         x, y = TILES[texels]
-        directives = [self.one(key) for key in ("HOOK", "WIDTH", "HEIGHT", "COMPONENTS", "WHEN")]
-        if len(self.body) != len(body) or directives != ["LUMA", f"LUMA.w {x}.0 *", f"LUMA.h {y}.0 *", "4", WHEN]:
+        directives = [self.one(key) for key in ("HOOK", "WIDTH", "HEIGHT", "COMPONENTS", "WHEN", "COMPUTE")]
+        expected = ["LUMA", f"LUMA.w {x}.0 *", f"LUMA.h {y}.0 *", "4", WHEN, f"{group[0]} {group[1]} 12 16"]
+        if len(self.body) != len(body) or directives != expected:
             self.unsupported("directives or length")
 
 
@@ -86,7 +88,8 @@ class Convolution(ComputePass):
         # Texels of four channels, but LUMA's one.
         self.reads = sum(line.startswith("inp[") for line in body)
         self.writes = sum(line.startswith("V4 result") for line in body)
-        self.expect(self.code(), self.writes, body)
+        x, y = TILES[self.writes]
+        self.expect(self.code(), self.writes, (12 * x, 16 * y), body)
         found = iter(found)
         self.bias = sum((next(found) for _ in range(self.writes)), [])
         channels = 1 if self.inputs == ["LUMA"] else 4 * self.reads
@@ -235,8 +238,9 @@ def parse(path):
     """The file's layers, each a kernel; checks every line."""
     *texts, last = mpv_glsl.passes(path)
     passes = [Convolution(text) for text in texts]
-    if DepthToSpace(last).all("BIND") != [passes[-1].save] or passes[-1].is_activated or passes[-1].writes != 1:
-        passes[-1].unsupported("last convolution")
+    last = DepthToSpace(last)
+    if last.save != "LUMA" or last.all("BIND") != [passes[-1].save] or passes[-1].is_activated or passes[-1].writes != 1:
+        last.unsupported("input or output")
     linear = {}
     layers = []
     for pass_ in passes:
@@ -284,19 +288,22 @@ def kernel(function, layer, writes):
     """The layer's MSL, which writes the textures `writes`."""
     sum_ = layer.sum
     results = [f"r{n}" for n in range(len(sum_.bias) // 4)]
-    # Declarations of what it reads.
+    # What it reads: names and their types.
     reads = []
     for name, taps in sum_.weights.items():
         channels = len(next(iter(taps.values()))[0])
-        reads += ["texture2d<float> LUMA"] if name == "LUMA" else [f"texture2d<half> {name}_{n}" for n in range(channels // 4)]
-    textures = reads + [f"texture2d<half, access::write> {name}" for name in writes]
-    arguments = [f"{texture} [[texture({n})]]" for n, texture in enumerate(textures)]
-    reads_luma = "LUMA" in sum_.weights
+        reads += [("LUMA", "texture2d<float> ")] if name == "LUMA" else [(f"{name}_{n}", "texture2d<half> ") for n in range(channels // 4)]
+    first = reads[0][0]
+    textures = reads + [(name, "texture2d<half, access::write> ") for name in writes]
+    arguments = [f"{kind}{name} [[texture({n})]]" for n, (name, kind) in enumerate(textures)]
     # What `terms` reads a texel into.
-    temporaries = ["half l;"] * reads_luma + ["half4 t;"] * (len(sum_.weights) > reads_luma)
-    if reads_luma:
-        reads.append("constant float &multiplier")
+    temporaries = []
+    if "LUMA" in sum_.weights:
+        reads.append(("multiplier", "constant float &"))
         arguments.append("constant float &multiplier [[buffer(0)]]")
+        temporaries.append("half l;")
+    if set(sum_.weights) != {"LUMA"}:
+        temporaries.append("half4 t;")
     arguments.append("uint2 gid [[thread_position_in_grid]]")
     position = "const float2 position = float2(gid) + 0.5f;"
 
@@ -305,11 +312,10 @@ def kernel(function, layer, writes):
     body += temporaries + terms(sum_)
     source = ""
     if layer.edges:
-        name = reads[0].split()[-1]
         body += [
-            f"const uint2 last = uint2({name}.get_width(), {name}.get_height()) - 1;",
+            f"const uint2 last = uint2({first}.get_width(), {first}.get_height()) - 1;",
             "if (any(gid == 0) || any(gid == last)) {",
-            f"    {function}_edges({', '.join([read.split()[-1].lstrip('&') for read in reads] + results + ['gid', 'last'])});",
+            f"    {function}_edges({', '.join([name for name, _ in reads] + results + ['gid', 'last'])});",
             "}",
         ]
         edges = [position, *temporaries]
@@ -318,7 +324,7 @@ def kernel(function, layer, writes):
             edges += [f"    {result} += half4({halves(edge.bias[4 * n:4 * n + 4])});" for n, result in enumerate(results)]
             edges += [f"    {line}" for line in terms(edge)]
             edges.append("}")
-        parameters = reads + [f"thread half4 &{result}" for result in results] + ["uint2 gid", "uint2 last"]
+        parameters = [f"{kind}{name}" for name, kind in reads] + [f"thread half4 &{result}" for result in results] + ["uint2 gid", "uint2 last"]
         source = msl(f"[[gnu::noinline]] static void {function}_edges", parameters, edges) + "\n"
     if writes == ["output"]:
         body.append("artcnn::write_x2(output, gid, r0);")
