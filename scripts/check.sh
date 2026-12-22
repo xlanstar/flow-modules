@@ -91,6 +91,9 @@ for module in "${modules[@]}"; do
 done
 
 echo "== All checks passed"
+if (($# > 0)) && [[ -n $(git status --porcelain -- Shared) ]]; then
+    echo "Shared/ has changes, which every module builds: run scripts/check.sh without arguments too"
+fi
 # Swift Testing's and flow-module test's lines.
 if skipped="$(grep -E '^(➜ .* skipped|skip )' "$log" | sort -u)"; then
     printf 'Skipped here:\n%s\n' "$skipped"
