@@ -15,14 +15,13 @@
 
 ## 開發
 
-需要 Apple Silicon、macOS 26、Swift 6.2 與 Metal Toolchain。SDK 0.3.0 發行前只能以 Flow 的 checkout 建置，並使用由該 checkout 建置的 `flow-module`：
+需要 Apple Silicon、macOS 26、Swift 6.2 與 Metal Toolchain。SDK 0.3.0 發行前只能以 Flow 的 checkout 建置；全部檢查見[根目錄的 README](../README.md#開發)。
 
 ```sh
 export FLOW_SDK=<Flow 的 checkout>/Packages/ModuleSDK   # 不設時使用已發行的 flow-module-sdk
 scripts/make-goldens.py      # mpv 的參考輸出（需 mpv、ffmpeg）；沒有時略過與 mpv 的比對
 swift test                   # 較快：swift test -c release -Xswiftc -enable-testing
 swift run Anime4KBenchmark   # 各模式每幀的 GPU 時間；參數為來源高度、輸出高度、幀數
-flow-module build && flow-module verify && flow-module test
 ```
 
 - `scripts/generate.py` 由 GLSL 產生 `Sources/Anime4K/Shaders/` 的 CNN 與 `Catalog.swift`；合併 pass 的規則見其開頭。`ClampHighlights.metal` 與 `Resample.metal`（AutoDownscalePre）為手寫。
