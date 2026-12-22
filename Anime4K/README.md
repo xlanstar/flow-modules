@@ -11,7 +11,7 @@
 | `mode` | `A`（預設，模糊或壓縮痕跡明顯，如多數 1080p 動畫）、`B`（輕微模糊、有振鈴或鋸齒，如多數 720p 動畫）、`C`（幾乎沒有劣化）；`A+A`、`B+B`、`C+A` 放大後再還原一次，更銳利，只適合放大 2 倍以上 |
 | `quality` | `HQ`（預設）、`Fast` |
 
-即 Anime4K [官方的 12 種組合](https://github.com/bloc97/Anime4K/blob/v4.0.1/GLSL_Instructions.md)。可加入多次，各自獨立。畫面不需放大時只還原。1080p 放大到 2160p 時，每幀的 GPU 時間（M4 Max）HQ 為 3～8 ms、Fast 為 1～3 ms，中間紋理為 31 與 13 MB。
+即 Anime4K [官方的 12 種組合](https://github.com/bloc97/Anime4K/blob/v4.0.1/GLSL_Instructions.md)。可加入多次，各自獨立。畫面不需放大時只還原。1080p 放大到 2160p 時，每幀的 GPU 時間（M4 Max）HQ 為 3～7 ms、Fast 為 1～3 ms，中間紋理為 40 與 17 MB。
 
 ## 開發
 
