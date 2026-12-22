@@ -36,6 +36,17 @@ struct GoldenTests {
         try expectMatch(shader, size.source, size.output)
     }
 
+    /// Every pixel is at an edge, most at several; mpv scales the output up by over 30.
+    @Test(arguments: ArtCNNShader.all.filter { $0.variant == "Neutral" }, ["1x1", "2x1", "1x2", "5x4"])
+    func tinyPictureMatchesMPV(_ shader: ArtCNNShader, size: String) throws {
+        let reference = try goldens.reference("\(shader.name)-\(size)")
+        let picture = try module.node(shader).render(luma(size), scaledSize: reference.size).gray
+        let difference = PictureDifference(picture.resized(to: reference.size), reference)
+        print("\(shader.name)-\(size): \(difference)")
+        // At worst 1.53.
+        #expect(difference.largest <= 1.8)
+    }
+
     private func expectMatch(_ shader: ArtCNNShader, _ source: String, _ output: String) throws {
         let id = "\(shader.name)-\(source)-\(output)"
         let reference = try goldens.reference(id)
