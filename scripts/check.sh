@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
-# Usage: scripts/check.sh [<module>...]
+# Usage: scripts/check.sh [--benchmark] [<module>...]
 # Checks the given modules (default: every folder with a flowmodule.json) as CI does: what scripts/generate.py writes is
 # current, the tests pass with and without Metal's validation, and `flow-module` builds, verifies, and tests the module.
 # FLOW_SDK=<Flow checkout>/Packages/ModuleSDK builds against that checkout's SDK, with its flow-module, built into
 # .build/tools when its sources changed; unset, against the released SDK with the flow-module in PATH.
 # What the machine cannot run (no Metal 4 GPU, no goldens/) is skipped and listed at the end.
+# --benchmark only runs the modules' BenchmarkTests, which print the GPU time per frame; the checks skip them.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
+benchmark=
+if [[ ${1:-} == --benchmark ]]; then benchmark=1; shift; fi
 modules=("$@")
 if ((${#modules[@]} == 0)); then
     for manifest in */flowmodule.json; do modules+=("${manifest%/*}"); done
@@ -49,8 +52,17 @@ build_tools() {
 if [[ -n ${FLOW_SDK:-} ]]; then
     FLOW_SDK="$(cd "$FLOW_SDK" && pwd)"
     export FLOW_SDK
-    build_tools "${FLOW_SDK%/Packages/ModuleSDK}"
 fi
+
+# Release: the comparisons with mpv take seconds instead of minutes.
+swift_test() { swift test -c release -Xswiftc -enable-testing --package-path "$@"; }
+
+if [[ -n $benchmark ]]; then
+    for module in "${modules[@]}"; do BENCHMARK=1 swift_test "$module" --filter BenchmarkTests; done
+    exit
+fi
+
+if [[ -n ${FLOW_SDK:-} ]]; then build_tools "${FLOW_SDK%/Packages/ModuleSDK}"; fi
 
 log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
@@ -68,11 +80,9 @@ for module in "${modules[@]}"; do
         PYTHONDONTWRITEBYTECODE=1 python3 "$module/scripts/generate.py"
         [[ $(changes "$module") == "$before" ]] || { echo "check: $module/scripts/generate.py changed its output; commit it" >&2; exit 1; }
     fi
-    # Release: the comparisons with mpv take seconds instead of minutes.
-    test=(swift test -c release -Xswiftc -enable-testing --package-path "$module")
-    MTL_DEBUG_LAYER=1 MTL_SHADER_VALIDATION=1 "${test[@]}"
+    MTL_DEBUG_LAYER=1 MTL_SHADER_VALIDATION=1 swift_test "$module"
     (
-        "${test[@]}"
+        swift_test "$module"
         cd "$module"
         flow-module build
         flow-module verify

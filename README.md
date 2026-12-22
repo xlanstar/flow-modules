@@ -11,6 +11,7 @@
 ```sh
 export FLOW_SDK=<Flow 的 checkout>/Packages/ModuleSDK   # 以該 checkout 的 SDK 與 flow-module；不設時用已發行的（0.3.0 起）
 scripts/check.sh             # 全部模組，或指定資料夾，如 scripts/check.sh Anime4K
+scripts/check.sh --benchmark # 只量每幀的 GPU 時間
 ```
 
 CI 對每個 pull request、`main` 的 push 與每週對 Flow 的 `main` 執行同一個腳本。其 runner 沒有 Metal 4 GPU，執行 shader 的測試（含與 mpv 的比對）只在本機執行，提交前先在本機跑過；略過的項目列在最後。
