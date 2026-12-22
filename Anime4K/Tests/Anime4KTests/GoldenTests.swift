@@ -37,9 +37,14 @@ struct GoldenTests {
         try expectMatch("mode-A+A-HQ-odd", module.nodes("A+A", "HQ"))
     }
 
-    private func expectMatch(_ id: String, _ nodes: [TestDisplayNode]) throws {
+    /// After ArtCNN doubled the luma, and with it NATIVE. Its picture is mpv's too, which ArtCNN's own tests compare.
+    @Test(arguments: ["HQ", "Fast"]) func modeAfterArtCNNMatchesMPV(quality: String) throws {
+        try expectMatch("artcnn-mode-A-\(quality)-3x", module.nodes("A", quality), of: goldens.reference("artcnn"))
+    }
+
+    private func expectMatch(_ id: String, _ nodes: [TestDisplayNode], of source: TestImage? = nil) throws {
         let reference = try goldens.reference(id)
-        var picture = try NodeGraph(nodes: nodes).render(source, output: reference.size).picture
+        var picture = try NodeGraph(nodes: nodes).render(source ?? self.source, output: reference.size).picture
         if picture.size != reference.size { picture = try scale(picture, to: reference.size) }
         let difference = PictureDifference(picture, reference)
         print("\(id): \(difference)")

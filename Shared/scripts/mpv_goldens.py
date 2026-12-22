@@ -6,6 +6,7 @@ opens a window briefly for each case.
 """
 
 import argparse
+import array
 import json
 import re
 import shutil
@@ -45,6 +46,17 @@ def raw(picture, out, pixel_format, size):
     """The top left `size`. Only lossless conversions: swscale's RGB24 to RGB48 is off by up to 1.1/255."""
     crop = f"crop={size[0]}:{size[1]}:0:0:exact=1"
     out.write_bytes(run(["ffmpeg", "-v", "error", "-i", str(picture), "-vf", crop, "-f", "rawvideo", "-pix_fmt", pixel_format, "-"]))
+
+
+def write_gray(path, luma, size, bits=8):
+    """`luma`, rows of integers, as full-range 4:2:0 without color, which reaches R, G, and B as it is; beside it as
+    <id>.luma, raw and little-endian. Not by ffmpeg, which converts between ranges unasked."""
+    (width, height), sample = size, "B" if bits == 8 else "H"
+    plane = array.array(sample, luma).tobytes()
+    chroma = array.array(sample, [2**bits // 2] * (2 * ((width + 1) // 2) * ((height + 1) // 2))).tobytes()
+    header = f"YUV4MPEG2 W{width} H{height} F25:1 Ip A1:1 C420{'' if bits == 8 else f'p{bits}'} XCOLORRANGE=FULL\nFRAME\n"
+    path.with_suffix(".luma").write_bytes(plane)
+    path.write_bytes(header.encode() + plane + chroma)
 
 
 def render(source, shaders, size, out, script):
