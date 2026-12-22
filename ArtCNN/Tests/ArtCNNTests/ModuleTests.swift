@@ -158,8 +158,13 @@ struct ModuleTests {
     }
 
     @Test(.requiresMetal4, .requiresNoDebugLayer, arguments: ArtCNNShader.all) func encodeDoesNotAllocate(_ shader: ArtCNNShader) throws {
-        let allocations = try module.node(shader).encodeAllocations(TestImage(width: 40, height: 20), scaledSize: PixelSize(width: 80, height: 40))
-        #expect(allocations == 0)
+        // Not in more: past some 60 dispatches Metal grows the command buffer, which Flow reuses and this does not.
+        for bandCount in [1, 3] {
+            let allocations = try bandedNode(shader, bandCount: bandCount).encodeAllocations(
+                TestImage(width: 40, height: 160), scaledSize: PixelSize(width: 80, height: 320)
+            )
+            #expect(allocations == 0, "\(bandCount) bands")
+        }
     }
 
     @Test(.requiresMetal4, .timeLimit(.minutes(1))) func releasesEverythingAfterDeactivation() async throws {

@@ -134,15 +134,19 @@ struct ModuleTests {
 
     @Test(.requiresMetal4, arguments: Anime4KShader.cnns) func bandsChangeNothing(_ shader: Anime4KShader) throws {
         try expectSameInBands(margin: #require(shader.margin), shader.name) { picture, bandCount in
-            let host = try BandedModule.$bandCount.withValue(bandCount) {
-                let host = try TestHost(BandedModule.self, resources: Bundle.module.resourceURL)
-                try host.activate()
-                return host
-            }
-            return try #require(host.displayNode(shader.name)).render(
+            try bandedNode(shader, bandCount: bandCount).render(
                 picture, scaledSize: PixelSize(width: 2 * picture.width, height: 2 * picture.height)
             )
         }
+    }
+
+    private func bandedNode(_ shader: Anime4KShader, bandCount: Int) throws -> TestDisplayNode {
+        let host = try BandedModule.$bandCount.withValue(bandCount) {
+            let host = try TestHost(BandedModule.self, resources: Bundle.module.resourceURL)
+            try host.activate()
+            return host
+        }
+        return try #require(host.displayNode(shader.name))
     }
 
     // MARK: Clamp_Highlights
@@ -249,6 +253,13 @@ struct ModuleTests {
             }, "\(node.id) runs at no size")
             let allocations = try node.encodeAllocations(image, scaledSize: size, bindings: bindings)
             #expect(allocations == 0, "\(node.id)")
+        }
+        // Not in more bands: past some 60 dispatches Metal grows the command buffer, which Flow reuses and this does not.
+        for shader in Anime4KShader.cnns {
+            let allocations = try bandedNode(shader, bandCount: 3).encodeAllocations(
+                TestImage(width: 40, height: 160), scaledSize: PixelSize(width: 80, height: 320)
+            )
+            #expect(allocations == 0, "\(shader.name) in bands")
         }
     }
 

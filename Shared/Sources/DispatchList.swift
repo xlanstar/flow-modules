@@ -140,8 +140,8 @@ struct Band {
     /// At each barrier the GPU waits for the last threads, so bands need enough of them: with these four at 1080p, a
     /// network takes up to 5% longer than in one on an M4 Max, in eight up to 18%.
     private static let pixels = 1 << 19
-    /// Kernels compute as many rows again for each band as its margin has, on average: at most a 32nd.
+    /// Kernels compute as many rows again for each band as its margin has, on average: about a 32nd.
     private static let rowsPerMargin = 32
-    /// What `Metal4NodePass.uniformLength`, 256, has room for.
+    /// A cap whose uniforms fit in `Metal4NodePass.uniformLength`.
     private static let most = 16
 }
