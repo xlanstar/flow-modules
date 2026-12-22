@@ -5,6 +5,7 @@
 | 模組 | id | 說明 |
 | --- | --- | --- |
 | [Anime4K](Anime4K/) | `dev.lanstar.anime4k` | 動畫的還原與放大 |
+| [ArtCNN](ArtCNN/) | `dev.lanstar.artcnn` | 動畫與插畫的亮度放大 |
 
 ## 開發
 
