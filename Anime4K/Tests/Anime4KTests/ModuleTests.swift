@@ -53,7 +53,7 @@ struct ModuleTests {
     // MARK: Sizes
 
     /// 1x runs what restores, 1.2 is not over 1.2, 1.5x and 3x need a downscaler before the last upscaler.
-    @Test(.enabled(if: TestDisplayNode.supportsMetal4), arguments: [
+    @Test(.requiresMetal4, arguments: [
         (scale: 1.0, picture: 1.0, skipped: ["Upscale_CNN_x2_M", "AutoDownscalePre_x2", "AutoDownscalePre_x4", "Upscale_CNN_x2_S"]),
         (1.2, 1, ["Upscale_CNN_x2_M", "AutoDownscalePre_x2", "AutoDownscalePre_x4", "Upscale_CNN_x2_S"]),
         (1.5, 1.5, ["AutoDownscalePre_x4", "Upscale_CNN_x2_S"]),
@@ -62,7 +62,7 @@ struct ModuleTests {
         (4, 4, ["AutoDownscalePre_x2", "AutoDownscalePre_x4"]),
     ]) func leavesOutWhatTheSizeDoesNotNeed(scale: Double, picture: Double, skipped: [String]) throws {
         func size(_ scale: Double) -> PixelSize { PixelSize(width: Int(40 * scale), height: Int(20 * scale)) }
-        let result = try NodeGraph(entries: [module.nodes("A", "Fast")]).render(TestImage(width: 40, height: 20), output: size(scale))
+        let result = try NodeGraph(nodes: module.nodes("A", "Fast")).render(TestImage(width: 40, height: 20), output: size(scale))
         #expect(result.picture.size == size(picture))
         #expect(result.skipped == skipped.map { "\(ActiveModule.id).\($0)" })
     }
@@ -78,28 +78,70 @@ struct ModuleTests {
         #expect(output.size == PixelSize(width: 61, height: 31))
     }
 
-    // MARK: Instances
+    // MARK: Clamp_Highlights
 
-    /// The second entry's Clamp_Highlights leaves the first's picture as it is but for rounding, unless either reads the
-    /// other's STATSMAX.
-    @Test(.enabled(if: TestDisplayNode.supportsMetal4)) func entriesKeepTheirSavedTexturesApart() throws {
-        let checkerboard = (0..<40 * 20).map { SIMD4<Float>(repeating: ($0 % 40 / 4 + $0 / 40 / 4).isMultiple(of: 2) ? 0.9 : 0.1) }
-        let source = TestImage(width: 40, height: 20, pixels: checkerboard)
-        let first = try module.nodes("A", "Fast")
-        let second = try module.nodes("C", "HQ")
-        func picture(_ entries: [[TestDisplayNode]]) throws -> TestImage {
-            try NodeGraph(entries: entries).render(source, output: PixelSize(width: 80, height: 40)).picture
+    /// mpv's pictures cannot show it: alone, it changes nothing.
+    @Test(.requiresMetal4) func statisticsAreTheBrightestOfFiveByFive() throws {
+        var image = TestImage(width: 12, height: 10, fill: SIMD4(0.1, 0.1, 0.1, 1))
+        image.pixels[4 * 12 + 6] = SIMD4(0.9, 0.6, 0.3, 1)
+        let statistics = try clamp(at: .main).render(image)
+        for (index, pixel) in statistics.pixels.enumerated() {
+            let isNear = abs(index % 12 - 6) <= 2 && abs(index / 12 - 4) <= 2
+            #expect(abs(pixel.x - (isNear ? 0.6555 : 0.1)) < 0.001, "\(index % 12), \(index / 12)")
         }
-        let alone = try picture([first])
-        func difference(_ entries: [[TestDisplayNode]]) throws -> Float {
-            try zip(picture(entries).pixels, alone.pixels).map { abs(($0 - $1).x) }.max() ?? 0
-        }
-        #expect(try difference([first, second]) < 0.001)
-        // In one entry, the later STATSMAX hides the earlier.
-        #expect(try difference([first + second]) > 0.01)
     }
 
-    /// So Flow never looks outside the entry (docs/architecture/rendering.md#紋理表).
+    /// Where the luma is above the statistics, R, G, and B fall by the same to them; elsewhere the picture stays.
+    @Test(.requiresMetal4) func clampsLumaToTheStatistics() throws {
+        let color = SIMD4<Float>(0.9, 0.6, 0.3, 1)
+        let statistics = TestImage(width: 2, height: 1, pixels: [SIMD4(0.5, 0, 0, 0), SIMD4(0.7, 0, 0, 0)])
+        let output = try clamp(at: .preKernel).render(TestImage(width: 2, height: 1, fill: color), bindings: ["STATSMAX": statistics])
+        for (pixel, expected) in zip(output.pixels, [color - 0.1555, color]) {
+            for channel in 0..<3 {
+                #expect(abs(pixel[channel] - expected[channel]) < 0.001)
+            }
+        }
+    }
+
+    private func clamp(at hook: Hook) throws -> TestDisplayNode {
+        try #require(module.nodesByShader()["Clamp_Highlights"]?.first { $0.descriptor.hook == hook })
+    }
+
+    // MARK: Half precision
+
+    /// A 10-bit limited-range ramp with codes below black and above white, over flat patches of some of its levels: a patch
+    /// stays flat, within 1.5 steps of 8 bits of its level. mpv moves dark blue by 1 step too: the networks do.
+    @Test(.requiresMetal4) func flatAreasStayFlatAndFinite() throws {
+        let levels = [40, 64, 68, 76, 100, 200, 500, 940, 980].map { Float($0 - 64) / 876 }
+        let patch = 48
+        let width = levels.count * patch
+        let ramp = (0..<width).map { Float(40 + 940 * $0 / (width - 1) - 64) / 876 }
+        let pixels = (0..<2 * patch * width).map { index in
+            SIMD4<Float>(repeating: index < patch * width ? levels[index % width / patch] : ramp[index % width])
+        }
+        let picture = try NodeGraph(nodes: module.nodes("A+A", "HQ"))
+            .render(TestImage(width: width, height: 2 * patch, pixels: pixels), output: PixelSize(width: 2 * width, height: 4 * patch)).picture
+        #expect(picture.pixels.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite })
+        for (index, level) in levels.enumerated() {
+            // The middle, which the convolutions do not reach from other patches.
+            let start = (x: index * 2 * patch + 40, y: 40)
+            for y in start.y..<start.y + 16 {
+                for x in start.x..<start.x + 16 {
+                    let pixel = picture.pixels[y * 2 * width + x]
+                    // Upscaling differs only among the four pixels of a source pixel.
+                    let first = picture.pixels[(start.y + y % 2) * 2 * width + start.x + x % 2]
+                    for channel in 0..<3 {
+                        #expect(abs(pixel[channel] - first[channel]) * 255 < 0.1, "\(level) at \(x), \(y)")
+                        #expect(abs(pixel[channel] - level) * 255 < 1.5, "\(level) at \(x), \(y)")
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: Encoding
+
+    /// So that Flow, which looks for a saved texture in the entry first, never takes another entry's.
     @Test func modesSaveWhatTheyBind() throws {
         for mode in Anime4KMode.official {
             var saved: Set<String> = []
@@ -110,14 +152,20 @@ struct ModuleTests {
         }
     }
 
-    // MARK: Encoding
+    @Test func theLibraryHasTheCatalogsKernels() throws {
+        #expect(try Set(library().functionNames) == Set(Anime4KShader.all.flatMap(\.dispatches).map(\.function)))
+    }
+
+    private func library() throws -> any MTLLibrary {
+        let url = try #require(Bundle.module.url(forResource: "Anime4K", withExtension: "metallib"))
+        return try #require(MTLCreateSystemDefaultDevice()).makeLibrary(URL: url)
+    }
 
     /// Each kernel has the textures its dispatch binds and reads only scratch textures written before; and some dispatch
     /// needs all of them, so fewer would not do.
-    @Test func dispatchesFitTheirKernels() throws {
-        let device = try #require(MTLCreateSystemDefaultDevice())
-        let library = try device.makeLibrary(URL: #require(Bundle.module.url(forResource: "Anime4K", withExtension: "metallib")))
-        #expect(Set(library.functionNames) == Set(Anime4KShader.all.flatMap(\.dispatches).map(\.function)))
+    @Test(.requiresMetal4) func dispatchesFitTheirKernels() throws {
+        let library = try library()
+        let device = library.device
         for shader in Anime4KShader.all {
             var steps: [(reads: Set<Int>, writes: Set<Int>)] = []
             for dispatch in shader.dispatches {
@@ -147,7 +195,8 @@ struct ModuleTests {
         }
     }
 
-    @Test(.enabled(if: TestDisplayNode.supportsMetal4)) func encodeDoesNotAllocate() throws {
+    @Test(.requiresMetal4, .disabled(if: ProcessInfo.processInfo.environment["MTL_DEBUG_LAYER"] == "1", "Metal's debug layer allocates"))
+    func encodeDoesNotAllocate() throws {
         let image = TestImage(width: 40, height: 20)
         for node in try module.nodesByShader().values.joined() {
             let bindings = Dictionary(uniqueKeysWithValues: node.descriptor.bindings.map { ($0, image) })
@@ -159,7 +208,7 @@ struct ModuleTests {
         }
     }
 
-    @Test(.enabled(if: TestDisplayNode.supportsMetal4), .timeLimit(.minutes(1))) func releasesEverythingAfterDeactivation() async throws {
+    @Test(.requiresMetal4, .timeLimit(.minutes(1))) func releasesEverythingAfterDeactivation() async throws {
         let host = try TestHost(Anime4KModule.self, resources: Bundle.module.resourceURL)
         try host.activate()
         let device = try #require(MTLCreateSystemDefaultDevice())

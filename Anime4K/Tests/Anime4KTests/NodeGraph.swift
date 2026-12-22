@@ -2,37 +2,36 @@
 import FlowModuleSDK
 import FlowModuleSDKTesting
 import Foundation
+import Testing
 
-/// Runs the nodes of `render.display-nodes`' entries as Flow's Display Graph does at `main` and `pre-kernel`: hook by
-/// hook in the order of the list, without the nodes whose `configure` throws. What an entry saved comes before what others
-/// did (Flow's docs/architecture/rendering.md#紋理表).
+/// Runs an entry's nodes as Flow's Display Graph does at `main` and `pre-kernel`: hook by hook in their order, without
+/// those whose `configure` throws.
 @MainActor
 struct NodeGraph {
-    let entries: [[TestDisplayNode]]
+    let nodes: [TestDisplayNode]
 
     /// `source` for a picture scaled to `output`: the picture before `scale`, and the ids of the nodes left out.
     func render(_ source: TestImage, output: PixelSize) throws -> (picture: TestImage, skipped: [String]) {
         var picture = source
-        var saved: [(entry: Int, name: String, image: TestImage)] = []
+        var saved: [String: TestImage] = [:]
         var skipped: [String] = []
         for hook in [Hook.main, .preKernel] {
-            for (entry, nodes) in entries.enumerated() {
-                for node in nodes where node.descriptor.hook == hook {
-                    var bindings: [String: TestImage] = [:]
-                    for name in node.descriptor.bindings {
-                        bindings[name] = (saved.last { $0.entry == entry && $0.name == name } ?? saved.last { $0.name == name })?.image
-                    }
-                    guard node.runs(picture, scaledSize: output, bindings: bindings) else {
-                        skipped.append(node.id)
-                        continue
-                    }
-                    let image = try node.render(picture, scaledSize: output, bindings: bindings)
-                    if let name = node.descriptor.savedTexture { saved.append((entry, name, image)) } else { picture = image }
+            for node in nodes where node.descriptor.hook == hook {
+                let bindings = saved.filter { node.descriptor.bindings.contains($0.key) }
+                guard node.runs(picture, scaledSize: output, bindings: bindings) else {
+                    skipped.append(node.id)
+                    continue
                 }
+                let image = try node.render(picture, scaledSize: output, bindings: bindings)
+                if let name = node.descriptor.savedTexture { saved[name] = image } else { picture = image }
             }
         }
         return (picture, skipped)
     }
+}
+
+extension Trait where Self == ConditionTrait {
+    static var requiresMetal4: Self { .enabled(if: TestDisplayNode.supportsMetal4, "no Metal 4 GPU") }
 }
 
 extension TestDisplayNode {

@@ -4,10 +4,10 @@
   scripts/make-goldens.py [--filter REGEX]
 
 Writes goldens/ (not committed): source.png, a test picture, and its raw RGB24 (.rgb24); for each case <id>.png, mpv's
-window screenshot with the case's shaders at the case's output size, and its raw little-endian RGB48 (.rgb48); and
-cases.json.
+window screenshot with the case's shaders at the case's output size, and the video in it as raw little-endian RGB48
+(.rgb48); and cases.json.
 Cases: each shader alone at an output size it runs at, and each official mode at 1x, 1.5x, 2x, 3x, and 4x (1.5x and 3x
-run AutoDownscalePre). mpv's settings leave only the shaders: the source is tagged BT.1886 like the target, so
+run AutoDownscalePre), and one at an odd size. mpv's settings leave only the shaders: the source is tagged BT.1886 like the target, so
 it reaches the screen unchanged (bit-exact without shaders), bilinear scalers, no dithering, 16-bit screenshots.
 Needs mpv and ffmpeg (Homebrew); mpv opens a window briefly for each case.
 """
@@ -47,6 +47,8 @@ end)
 """
 
 SCALES = [1, 1.5, 2, 3, 4]
+# Both axes odd at the source's aspect: AutoDownscalePre_x4 rounds half of it, and mpv scales the last ×2 to it.
+ODD_SIZE = (1019, 573)
 
 
 def run(arguments):
@@ -62,23 +64,33 @@ def shader_scale(name):
     return {"AutoDownscalePre_x2": 1.5, "AutoDownscalePre_x4": 3}.get(name, 1)
 
 
+def scaled(scale):
+    return round(WIDTH * scale), round(HEIGHT * scale)
+
+
 def cases():
     for name in anime4k.FILES:
         shader = anime4k.name(name)
-        yield f"shader-{shader}", [shader], shader_scale(shader)
+        yield f"shader-{shader}", [shader], scaled(shader_scale(shader))
     for (mode, quality), shaders in anime4k.MODES.items():
         for scale in SCALES:
-            yield f"mode-{mode}-{quality}-{scale:g}x", shaders, scale
+            yield f"mode-{mode}-{quality}-{scale:g}x", shaders, scaled(scale)
+    yield "mode-A+A-HQ-odd", anime4k.MODES["A+A", "HQ"], ODD_SIZE
 
 
-def raw(png, out, pixel_format):
-    """Only lossless conversions: swscale's RGB24 to RGB48 is off by up to 1.1/255."""
-    out.write_bytes(run(["ffmpeg", "-v", "error", "-i", str(png), "-f", "rawvideo", "-pix_fmt", pixel_format, "-"]))
+def raw(png, out, pixel_format, size):
+    """The top left `size`. Only lossless conversions: swscale's RGB24 to RGB48 is off by up to 1.1/255."""
+    crop = f"crop={size[0]}:{size[1]}:0:0:exact=1"
+    out.write_bytes(run(["ffmpeg", "-v", "error", "-i", str(png), "-vf", crop, "-f", "rawvideo", "-pix_fmt", pixel_format, "-"]))
 
 
 def render(paths, shaders, size, out, script, source):
-    arguments = ["mpv", *MPV_ARGUMENTS, f"--script={script}", f"--script-opts=golden-out={out}",
-                 f"--geometry={size[0]}x{size[1]}", "--glsl-shaders=" + ":".join(str(paths[s]) for s in shaders)]
+    # A window on a Retina display has even sizes; a margin leaves the video an odd one, at its top left.
+    window = [n + n % 2 for n in size]
+    margins = [f"--video-margin-ratio-{edge}={(outer - inner) / outer}"
+               for edge, outer, inner in zip(("right", "bottom"), window, size)]
+    arguments = ["mpv", *MPV_ARGUMENTS, *margins, f"--script={script}", f"--script-opts=golden-out={out}",
+                 f"--geometry={window[0]}x{window[1]}", "--glsl-shaders=" + ":".join(str(paths[s]) for s in shaders)]
     # mpv now and then quits before its screenshot.
     for _ in range(3):
         out.unlink(missing_ok=True)
@@ -88,8 +100,8 @@ def render(paths, shaders, size, out, script, source):
     else:
         sys.exit(f"mpv wrote no {out.name}")
     probe = run(["ffprobe", "-v", "error", "-show_entries", "stream=width,height", "-of", "csv=p=0", str(out)])
-    if [int(v) for v in probe.decode().strip().split(",")] != list(size):
-        sys.exit(f"{out.name}: mpv's window is not {size[0]}x{size[1]}")
+    if [int(v) for v in probe.decode().strip().split(",")] != window:
+        sys.exit(f"{out.name}: mpv's window is not {window[0]}x{window[1]}")
 
 
 def main():
@@ -103,19 +115,18 @@ def main():
     GOLDENS.mkdir(exist_ok=True)
     source = GOLDENS / "source.png"
     run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", SOURCE_FILTER, "-frames:v", "1", str(source)])
-    raw(source, GOLDENS / "source.rgb24", "rgb24")
+    raw(source, GOLDENS / "source.rgb24", "rgb24", (WIDTH, HEIGHT))
     manifest = GOLDENS / "cases.json"
     previous = {case["id"]: case for case in json.loads(manifest.read_text())["cases"]} if manifest.exists() else {}
     with tempfile.TemporaryDirectory() as temporary:
         script = anime4k.Path(temporary) / "shot.lua"
         script.write_text(SHOT_SCRIPT)
-        for case, shaders, scale in cases():
+        for case, shaders, size in cases():
             if arguments.filter and not re.search(arguments.filter, case):
                 continue
-            size = (round(WIDTH * scale), round(HEIGHT * scale))
             out = GOLDENS / f"{case}.png"
             render(paths, shaders, size, out, script, source)
-            raw(out, GOLDENS / f"{case}.rgb48", "rgb48le")
+            raw(out, GOLDENS / f"{case}.rgb48", "rgb48le", size)
             previous[case] = {"id": case, "width": size[0], "height": size[1]}
             print(case)
     version = run(["mpv", "--version"]).decode().split("\n")[0]

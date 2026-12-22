@@ -6,12 +6,11 @@ import Testing
 
 /// The modes' nodes against mpv running Anime4K's GLSL (scripts/make-goldens.py writes goldens/; skipped without it).
 @MainActor
-@Suite(.enabled(if: Goldens.shared != nil && TestDisplayNode.supportsMetal4, "no goldens (run scripts/make-goldens.py) or no Metal 4"))
+@Suite(.enabled(if: Goldens.shared != nil, "no goldens; run scripts/make-goldens.py"), .requiresMetal4)
 struct GoldenTests {
-    /// 8-bit rounding alone would be about 59 dB; mpv's screenshots are 16-bit.
-    static let minimumPSNR = 55.0
-    /// In steps of 8 bits, at the sharpest edges.
-    static let maximumError = 6.0
+    /// Just outside the worst case, A+A (HQ) at 4x: 60.06 dB, and 4.11 steps of 8 bits at a sharp edge.
+    static let minimumPSNR = 59.5
+    static let maximumError = 4.5
 
     let module: ActiveModule
     let goldens: Goldens
@@ -32,9 +31,14 @@ struct GoldenTests {
         try expectMatch("mode-\(mode.name)-\(mode.quality)-\(scale)", module.nodes(mode.name, mode.quality))
     }
 
+    /// Sizes that round, and mpv's own scaling after the last shader.
+    @Test func oddSizeMatchesMPV() throws {
+        try expectMatch("mode-A+A-HQ-odd", module.nodes("A+A", "HQ"))
+    }
+
     private func expectMatch(_ id: String, _ nodes: [TestDisplayNode]) throws {
         let reference = try goldens.reference(id)
-        var picture = try NodeGraph(entries: [nodes]).render(goldens.source, output: reference.size).picture
+        var picture = try NodeGraph(nodes: nodes).render(goldens.source, output: reference.size).picture
         if picture.size != reference.size { picture = try scale(picture, to: reference.size) }
         var sum = 0.0
         var worst = 0.0
