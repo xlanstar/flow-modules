@@ -18,7 +18,7 @@ final class Anime4KNode: Metal4ShaderNode {
     }
 
     func configure(input: NodeSpec, context: NodeContext) throws -> NodeTextures {
-        let size = try shader.output.size(input: input.size, source: context.sourceSize, scaled: context.scaledSize)
+        let size = try shader.output.size(input: input.size, native: context.nativeSize, scaled: context.scaledSize)
         return NodeTextures(
             output: NodeSpec(size: size, pixelFormat: shader.outputFormat, offset: input.offset),
             scratch: shader.scratch.map { ScratchTexture(size: input.size, format: $0) }

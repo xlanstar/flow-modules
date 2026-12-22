@@ -18,6 +18,18 @@ extension Trait where Self == ConditionTrait {
     }
 }
 
+extension TestDisplayNode {
+    /// `configure` for a picture of `size`, also NATIVE's unless given.
+    func configure(_ size: PixelSize, nativeSize: PixelSize? = nil, scaledSize: PixelSize) throws(ModuleError) -> NodeTextures {
+        let input = NodeSpec(size: size, pixelFormat: descriptor.hook == .plane(.luma) ? .r16Float : .rgba16Float)
+        return try configure(input: input, context: NodeContext(hook: descriptor.hook, nativeSize: nativeSize ?? size, scaledSize: scaledSize))
+    }
+
+    func runs(_ size: PixelSize, nativeSize: PixelSize? = nil, scaledSize: PixelSize) -> Bool {
+        (try? configure(size, nativeSize: nativeSize, scaledSize: scaledSize)) != nil
+    }
+}
+
 /// Flow deactivates `Module` and frees it once nothing uses it, though it made and prepared an entry of the node type
 /// `type`. `resources` has its metallib.
 @MainActor

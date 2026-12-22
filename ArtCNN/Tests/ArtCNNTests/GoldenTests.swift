@@ -39,7 +39,7 @@ struct GoldenTests {
     private func expectMatch(_ shader: ArtCNNShader, _ source: String, _ output: String) throws {
         let id = "\(shader.name)-\(source)-\(output)"
         let reference = try goldens.reference(id)
-        var picture = try luma(source).render(module.node(shader), scaledSize: reference.size)
+        var picture = try module.node(shader).render(luma(source), scaledSize: reference.size).gray
         if picture.size != reference.size { picture = picture.resized(to: reference.size) }
         let (width, height) = (reference.width, reference.height)
         // Apart, as the few pixels at the edges would not show in the PSNR of all.
@@ -56,12 +56,11 @@ struct GoldenTests {
         #expect(border.largest <= Self.maximumBorderError)
     }
 
-    private func luma(_ source: String) throws -> LumaPlane {
+    private func luma(_ source: String) throws -> TestImage {
         let size = try goldens.size("source-\(source)")
-        let count = size.width * size.height
-        let samples = source == "10bit"
-            ? try goldens.samples("source-\(source).luma", UInt16.self, count: count)
-            : try goldens.samples("source-\(source).luma", UInt8.self, count: count).map(UInt16.init)
-        return LumaPlane(size: size, bits: source == "10bit" ? 10 : 8, samples: samples)
+        let (file, count) = ("source-\(source).luma", size.width * size.height)
+        return source == "10bit"
+            ? try TestImage(luma: goldens.samples(file, UInt16.self, count: count), size: size, bitDepth: 10)
+            : try TestImage(luma: goldens.samples(file, UInt8.self, count: count), size: size, bitDepth: 8)
     }
 }

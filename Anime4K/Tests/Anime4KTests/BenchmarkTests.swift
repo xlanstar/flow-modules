@@ -20,7 +20,7 @@ struct BenchmarkTests {
             for (index, mode) in Anime4KMode.official.enumerated() {
                 _ = try NodeGraph(nodes: module.nodes(mode.name, mode.quality)).render(source, output: output) { node, picture, bindings in
                     times[index][node.id, default: []] += try node.gpuTimes(
-                        picture, sourceSize: source.size, scaledSize: output, bindings: bindings, frames: 20
+                        picture, nativeSize: source.size, scaledSize: output, bindings: bindings, frames: 20
                     )
                 }
             }

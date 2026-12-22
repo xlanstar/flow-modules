@@ -47,10 +47,10 @@ struct GoldenTests {
         #expect(difference.largest <= Self.maximumError)
     }
 
-    /// mpv's `--scale=bilinear`, which a downscaler does too for any source size that makes it run.
+    /// mpv's `--scale=bilinear`, which a downscaler does too for any NATIVE that makes it run.
     private func scale(_ picture: TestImage, to size: PixelSize) throws -> TestImage {
         let downscaler = try #require(module.nodesByShader()["AutoDownscalePre_x2"]?.first)
-        let sourceSize = PixelSize(width: size.width * 2 / 3, height: size.height * 2 / 3)
-        return try downscaler.render(picture, sourceSize: sourceSize, scaledSize: size)
+        let nativeSize = PixelSize(width: size.width * 2 / 3, height: size.height * 2 / 3)
+        return try downscaler.render(picture, nativeSize: nativeSize, scaledSize: size)
     }
 }

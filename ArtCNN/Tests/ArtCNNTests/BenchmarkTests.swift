@@ -11,7 +11,7 @@ struct BenchmarkTests {
     func gpuTimes() throws {
         let module = try ActiveModule()
         // Noise, as a constant picture might compress better.
-        let source = TestImage(width: 1920, height: 1080, pixels: (0..<1920 * 1080).map { _ in SIMD4(repeating: Float.random(in: 0...1)) })
+        let source = TestImage(luma: (0..<1920 * 1080).map { _ in Int.random(in: 0...1023) }, size: PixelSize(width: 1920, height: 1080), bitDepth: 10)
         // The shaders take turns, so that other load on the GPU meets them alike.
         var times = ArtCNNShader.all.map { _ in [Duration]() }
         for _ in 0..<3 {

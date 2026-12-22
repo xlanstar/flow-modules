@@ -48,7 +48,7 @@ struct ModuleTests {
         (scaled: (100, 50), runs: false), ((130, 65), false), ((131, 65), false), ((130, 66), false), ((131, 66), true), ((400, 200), true),
     ]) func runsWhereMPVDoes(scaled: (Int, Int), runs: Bool) throws {
         for shader in ArtCNNShader.all {
-            let textures = try? configure(module.node(shader), PixelSize(width: 100, height: 50), scaled: PixelSize(width: scaled.0, height: scaled.1))
+            let textures = try? module.node(shader).configure(PixelSize(width: 100, height: 50), scaledSize: PixelSize(width: scaled.0, height: scaled.1))
             let output = NodeSpec(size: PixelSize(width: 200, height: 100), pixelFormat: .r16Float)
             #expect(textures?.output == (runs ? output : nil), "\(shader.name)")
         }
@@ -57,15 +57,9 @@ struct ModuleTests {
     @Test func leavesOutWhatMetalHasNoTextureFor() throws {
         let node = try module.node(ArtCNNShader.all[0])
         for (width, runs) in [(8192, true), (8193, false)] {
-            let textures = try? configure(node, PixelSize(width: width, height: 100), scaled: PixelSize(width: 20000, height: 200))
+            let textures = try? node.configure(PixelSize(width: width, height: 100), scaledSize: PixelSize(width: 20000, height: 200))
             #expect((textures != nil) == runs, "\(width)")
         }
-    }
-
-    private func configure(_ node: TestDisplayNode, _ size: PixelSize, scaled: PixelSize) throws -> NodeTextures {
-        try node.configure(
-            input: NodeSpec(size: size, pixelFormat: .r16Float), context: NodeContext(hook: node.descriptor.hook, sourceSize: size, scaledSize: scaled)
-        )
     }
 
     /// `render` fails for a pixel left unwritten.
@@ -82,15 +76,15 @@ struct ModuleTests {
 
     /// A ramp of 10 bits over flat patches of some of its levels: finite, and each patch flat and near its level.
     @Test(.requiresMetal4, arguments: ArtCNNShader.all) func flatAreasStayFlatAndFinite(_ shader: ArtCNNShader) throws {
-        let levels: [UInt16] = [0, 1, 4, 64, 100, 300, 512, 700, 940, 1019, 1022, 1023]
+        let levels = [0, 1, 4, 64, 100, 300, 512, 700, 940, 1019, 1022, 1023]
         let patch = 48
         let size = PixelSize(width: levels.count * patch, height: 2 * patch)
-        let luma = LumaPlane(size: size, bits: 10, samples: (0..<size.height * size.width).map { index in
+        let luma = TestImage(luma: (0..<size.height * size.width).map { index in
             let x = index % size.width
-            return index < patch * size.width ? levels[x / patch] : UInt16(1023 * x / (size.width - 1))
-        })
+            return index < patch * size.width ? levels[x / patch] : 1023 * x / (size.width - 1)
+        }, size: size, bitDepth: 10)
         let output = PixelSize(width: 2 * size.width, height: 2 * size.height)
-        let picture = try luma.render(module.node(shader), scaledSize: output)
+        let picture = try module.node(shader).render(luma, scaledSize: output)
         #expect(picture.pixels.allSatisfy { (0...1).contains($0.x) })
         var worst: Float = 0
         for (index, level) in levels.enumerated() {
@@ -102,7 +96,7 @@ struct ModuleTests {
                     // Only the four pixels of a source pixel may differ.
                     let first = picture.pixels[(start.y + y % 2) * output.width + start.x + x % 2].x
                     #expect(abs(value - first) * 255 < 0.1, "\(level) at \(x), \(y)")
-                    worst = max(worst, abs(value - luma.value(level)) * 255)
+                    worst = max(worst, abs(value - Float(level) / 1023) * 255)
                 }
             }
         }

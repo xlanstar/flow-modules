@@ -45,12 +45,11 @@ enum Anime4KOutput: Sendable {
     case input
     /// If the picture is scaled by over 1.2; twice the input.
     case doubled
-    /// If the source (mpv's NATIVE, unless a node at a plane hook resized luma) is scaled by over 1.2 and under 2 times
-    /// `divisor`; the scaled size over `divisor`, which the next ×2 brings to the scaled size.
+    /// If NATIVE is scaled by over 1.2 and under 2 times `divisor`; the scaled size over `divisor`, which the next ×2 brings to the scaled size.
     case reduced(divisor: Double)
 
     /// Throws where the shader does not run.
-    func size(input: PixelSize, source: PixelSize, scaled: PixelSize) throws -> PixelSize {
+    func size(input: PixelSize, native: PixelSize, scaled: PixelSize) throws -> PixelSize {
         switch self {
         case .input:
             return input
@@ -58,7 +57,7 @@ enum Anime4KOutput: Sendable {
             guard Self.scale(from: input, to: scaled, isWithin: 1.2, .infinity) else { throw ModuleError(.failed, "no upscaling needed") }
             return PixelSize(width: input.width * 2, height: input.height * 2)
         case .reduced(let divisor):
-            guard Self.scale(from: source, to: scaled, isWithin: 1.2 * divisor, 2 * divisor) else { throw ModuleError(.failed, "no downscaling needed") }
+            guard Self.scale(from: native, to: scaled, isWithin: 1.2 * divisor, 2 * divisor) else { throw ModuleError(.failed, "no downscaling needed") }
             return PixelSize(width: Int((Double(scaled.width) / divisor).rounded()), height: Int((Double(scaled.height) / divisor).rounded()))
         }
     }

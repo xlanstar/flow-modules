@@ -67,17 +67,18 @@ struct ModuleTests {
         #expect(result.skipped == skipped.map { "\(ActiveModule.id).\($0)" })
     }
 
-    /// The upscalers' `//!WHEN` is of the picture, the downscalers' of the source (NATIVE), here half the picture as
-    /// another node upscaled it: 3x still takes the ×4 one.
-    @Test(.requiresMetal4) func downscalesByTheSourcesSize() throws {
+    /// The upscalers' `//!WHEN` is of the picture, the downscalers' of NATIVE: of a 40 × 20 source another node doubled,
+    /// for 3x, the ×2 one if that was at a plane hook, as ArtCNN, so that NATIVE is 1.5x from it; else the ×4 one.
+    @Test(.requiresMetal4, arguments: [(native: 80, skipped: ["AutoDownscalePre_x4", "Upscale_CNN_x2_S"]), (40, ["AutoDownscalePre_x2"])])
+    func downscalesByNativesSize(native: Int, skipped: [String]) throws {
         let result = try NodeGraph(nodes: module.nodes("A", "Fast")).render(
-            TestImage(width: 80, height: 40), sourceSize: PixelSize(width: 40, height: 20), output: PixelSize(width: 120, height: 60)
+            TestImage(width: 80, height: 40), nativeSize: PixelSize(width: native, height: native / 2), output: PixelSize(width: 120, height: 60)
         )
         #expect(result.picture.size == PixelSize(width: 120, height: 60))
-        #expect(result.skipped == ["\(ActiveModule.id).AutoDownscalePre_x2"])
+        #expect(result.skipped == skipped.map { "\(ActiveModule.id).\($0)" })
     }
 
-    /// The downscalers' `//!WHEN`, `//!WIDTH`, and `//!HEIGHT` at their limits for a source of 1000 × 500: both axes over
+    /// The downscalers' `//!WHEN`, `//!WIDTH`, and `//!HEIGHT` at their limits for a NATIVE of 1000 × 500: both axes over
     /// 1.2 and under 2 for ×2, over 2.4 and under 4 for ×4, which halves and rounds.
     @Test(arguments: [
         (scaled: (1200, 600), x2: nil, x4: nil),
@@ -94,9 +95,9 @@ struct ModuleTests {
         let nodes = try module.nodesByShader()
         for (shader, expected) in [("AutoDownscalePre_x2", x2), ("AutoDownscalePre_x4", x4)] {
             let node = try #require(nodes[shader]?.first)
-            for picture in [TestImage(width: 1000, height: 500), TestImage(width: 2000, height: 1000)] {
+            for picture in [PixelSize(width: 1000, height: 500), PixelSize(width: 2000, height: 1000)] {
                 let textures = try? node.configure(
-                    picture, sourceSize: PixelSize(width: 1000, height: 500), scaledSize: PixelSize(width: scaled.0, height: scaled.1)
+                    picture, nativeSize: PixelSize(width: 1000, height: 500), scaledSize: PixelSize(width: scaled.0, height: scaled.1)
                 )
                 #expect(textures?.output.size == expected.map { PixelSize(width: $0.0, height: $0.1) }, "\(shader)")
             }
@@ -105,7 +106,7 @@ struct ModuleTests {
 
     @Test func upscalersNeedBothAxes() throws {
         let upscaler = try #require(module.nodesByShader()["Upscale_CNN_x2_S"]?.first)
-        #expect(!upscaler.runs(TestImage(width: 40, height: 20), scaledSize: PixelSize(width: 80, height: 20)))
+        #expect(!upscaler.runs(PixelSize(width: 40, height: 20), scaledSize: PixelSize(width: 80, height: 20)))
     }
 
     // MARK: Clamp_Highlights
@@ -114,9 +115,8 @@ struct ModuleTests {
     @Test(.requiresMetal4) func statisticsAreTheBrightestOfFiveByFive() throws {
         var image = TestImage(width: 12, height: 10, fill: SIMD4(0.1, 0.1, 0.1, 1))
         image.pixels[4 * 12 + 6] = SIMD4(0.9, 0.6, 0.3, 1)
-        let node = try clamp(at: .main)
-        #expect(try node.configure(image, scaledSize: image.size).output.pixelFormat == .r16Float)
-        let statistics = try node.render(image)
+        let statistics = try clamp(at: .main).render(image)
+        #expect(statistics.storage == .float(.r16Float))
         for (index, pixel) in statistics.pixels.enumerated() {
             let isNear = abs(index % 12 - 6) <= 2 && abs(index / 12 - 4) <= 2
             #expect(abs(pixel.x - (isNear ? 0.6555 : 0.1)) < 0.001, "\(index % 12), \(index / 12)")
@@ -126,7 +126,7 @@ struct ModuleTests {
     /// Where the luma is above the statistics, R, G, and B fall by the same to them; elsewhere the picture stays.
     @Test(.requiresMetal4) func clampsLumaToTheStatistics() throws {
         let color = SIMD4<Float>(0.9, 0.6, 0.3, 1)
-        let statistics = TestImage(width: 2, height: 1, pixels: [SIMD4(0.5, 0, 0, 0), SIMD4(0.7, 0, 0, 0)])
+        let statistics = TestImage(width: 2, height: 1, pixels: [SIMD4(repeating: 0.5), SIMD4(repeating: 0.7)], storage: .float(.r16Float))
         let output = try clamp(at: .preKernel).render(TestImage(width: 2, height: 1, fill: color), bindings: ["STATSMAX": statistics])
         for (pixel, expected) in zip(output.pixels, [color - 0.1555, color]) {
             for channel in 0..<3 {
@@ -209,7 +209,7 @@ struct ModuleTests {
         for node in try module.nodesByShader().values.joined() {
             let bindings = Dictionary(uniqueKeysWithValues: node.descriptor.bindings.map { ($0, image) })
             let size = try #require([1.5, 3].map { PixelSize(width: Int(40 * $0), height: Int(20 * $0)) }.first {
-                node.runs(image, scaledSize: $0, bindings: bindings)
+                node.runs(image.size, scaledSize: $0)
             }, "\(node.id) runs at no size")
             let allocations = try node.encodeAllocations(image, scaledSize: size, bindings: bindings)
             #expect(allocations == 0, "\(node.id)")
