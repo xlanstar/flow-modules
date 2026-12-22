@@ -19,4 +19,4 @@ CI 對每個 pull request、`main` 的 push 與每週對 Flow 的 `main` 執行�
 
 ## 授權
 
-各模組見其資料夾的 `LICENSE`。
+MIT，見 [LICENSE](LICENSE)；各模組另見其資料夾的 `LICENSE`（含第三方的聲明）。
