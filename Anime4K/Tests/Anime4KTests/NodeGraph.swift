@@ -2,7 +2,6 @@
 import FlowModuleSDK
 import FlowModuleSDKTesting
 import Foundation
-import Testing
 
 /// Runs an entry's nodes as Flow's Display Graph does at `main` and `pre-kernel`: hook by hook in their order, without
 /// those whose `configure` throws.
@@ -36,10 +35,6 @@ struct NodeGraph {
         }
         return (picture, skipped)
     }
-}
-
-extension Trait where Self == ConditionTrait {
-    static var requiresMetal4: Self { .enabled(if: TestDisplayNode.supportsMetal4, "no Metal 4 GPU") }
 }
 
 extension TestDisplayNode {

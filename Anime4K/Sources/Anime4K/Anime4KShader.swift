@@ -7,13 +7,14 @@ struct Anime4KShader: Sendable {
     var hook = Hook.main
     var output = Anime4KOutput.input
     var outputFormat = TextureFormat.rgba16Float
-    /// Read as `Anime4KTexture.binding`.
+    /// Read as `PassTexture.binding`.
     var binding: String?
     var savedTexture: String?
     /// Each of the input's size.
     var scratch: [TextureFormat] = []
-    /// In order; each reads what earlier ones wrote.
-    let dispatches: [Anime4KDispatch]
+    /// Of the input's grid, whose last kernel writes four pixels a thread in an upscaler; else the last is of the
+    /// output's, as that may be a drawable of another size.
+    let dispatches: [Dispatch]
 
     var id: String { hook == .preKernel ? "\(name).pre-kernel" : name }
 
@@ -22,33 +23,20 @@ struct Anime4KShader: Sendable {
 
     private static let handwritten = [
         Anime4KShader(name: "Clamp_Highlights", outputFormat: .r16Float, savedTexture: statistics, scratch: [.r16Float], dispatches: [
-            Anime4KDispatch(function: "clamp_highlights_0", textures: [.input, .scratch(0)]),
-            Anime4KDispatch(function: "clamp_highlights_1", textures: [.scratch(0), .output]),
+            Dispatch(function: "clamp_highlights_0", textures: [.input, .scratch(0)]),
+            Dispatch(function: "clamp_highlights_1", textures: [.scratch(0), .output], grid: .output),
         ]),
         Anime4KShader(name: "Clamp_Highlights", hook: .preKernel, binding: statistics, dispatches: [
-            Anime4KDispatch(function: "clamp_highlights_2", textures: [.input, .binding, .output]),
+            Dispatch(function: "clamp_highlights_2", textures: [.input, .binding, .output], grid: .output),
         ]),
         Anime4KShader(name: "AutoDownscalePre_x2", output: .reduced(divisor: 1), dispatches: [
-            Anime4KDispatch(function: "resample", textures: [.input, .output]),
+            Dispatch(function: "resample", textures: [.input, .output], grid: .output),
         ]),
         Anime4KShader(name: "AutoDownscalePre_x4", output: .reduced(divisor: 2), dispatches: [
-            Anime4KDispatch(function: "resample", textures: [.input, .output]),
+            Dispatch(function: "resample", textures: [.input, .output], grid: .output),
         ]),
     ]
     private static let statistics = "STATSMAX"
-}
-
-/// One kernel of `Shaders/`, with its textures from index 0 on.
-struct Anime4KDispatch: Sendable {
-    let function: String
-    let textures: [Anime4KTexture]
-}
-
-enum Anime4KTexture: Sendable {
-    case input
-    case binding
-    case scratch(Int)
-    case output
 }
 
 /// `//!WHEN`, `//!WIDTH`, and `//!HEIGHT`: when a shader runs, and the size it writes.

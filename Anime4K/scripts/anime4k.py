@@ -1,10 +1,12 @@
 """Anime4K v4.0.1's mpv shaders this module ports: the pinned source, its files, and the official modes."""
 
-import hashlib
-import urllib.request
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT.parent / "Shared/scripts"))
+import mpv_glsl  # noqa: E402
+
 # Downloaded GLSL, not committed.
 CACHE = ROOT / "tmp/anime4k-4.0.1"
 
@@ -56,17 +58,5 @@ def name(path):
 
 
 def fetch():
-    """The pinned GLSL files in CACHE, downloaded once and checked; by name, without "Anime4K_"."""
-    paths = {}
-    for file, digest in FILES.items():
-        path = CACHE / file
-        if not path.exists():
-            path.parent.mkdir(parents=True, exist_ok=True)
-            with urllib.request.urlopen(URL + file.replace("+", "%2B"), timeout=30) as response:
-                path.write_bytes(response.read())
-        actual = hashlib.sha256(path.read_bytes()).hexdigest()
-        if actual != digest:
-            path.unlink()
-            raise SystemExit(f"{file}: SHA-256 {actual}, expected {digest}")
-        paths[name(file)] = path
-    return paths
+    """The path of each pinned GLSL file, by name, without "Anime4K_"."""
+    return {name(file): path for file, path in mpv_glsl.fetch(CACHE, URL, FILES).items()}

@@ -193,41 +193,17 @@ struct ModuleTests {
         return try #require(MTLCreateSystemDefaultDevice()).makeLibrary(URL: url)
     }
 
-    /// Each kernel has the textures its dispatch binds and reads only scratch textures written before; and some dispatch
-    /// needs all of them, so fewer would not do.
     @Test(.requiresMetal4) func dispatchesFitTheirKernels() throws {
         let library = try library()
-        let device = library.device
         for shader in Anime4KShader.all {
-            var steps: [(reads: Set<Int>, writes: Set<Int>)] = []
-            for dispatch in shader.dispatches {
-                var reflection: MTLComputePipelineReflection?
-                _ = try device.makeComputePipelineState(
-                    function: #require(library.makeFunction(name: dispatch.function)), options: .bindingInfo, reflection: &reflection
-                )
-                let bindings = try #require(reflection).bindings.sorted { $0.index < $1.index }
-                #expect(bindings.map(\.index) == Array(dispatch.textures.indices), "\(dispatch.function)")
-                var step = (reads: Set<Int>(), writes: Set<Int>())
-                for (binding, texture) in zip(bindings, dispatch.textures) {
-                    guard case .scratch(let index) = texture else { continue }
-                    if binding.access != .writeOnly { step.reads.insert(index) }
-                    if binding.access != .readOnly { step.writes.insert(index) }
-                }
-                let written = steps.reduce(into: Set<Int>()) { $0.formUnion($1.writes) }
-                #expect(written.isSuperset(of: step.reads), "\(dispatch.function)")
-                steps.append(step)
+            let kernels = shader.dispatches.map { dispatch in
+                ExpectedKernel(function: dispatch.function, scratch: dispatch.textures.map { if case .scratch(let index) = $0 { index } else { nil } })
             }
-            var needed: Set<Int> = []
-            var peak = 0
-            for step in steps.reversed() {
-                peak = max(peak, needed.union(step.reads).union(step.writes).count)
-                needed = needed.subtracting(step.writes).union(step.reads)
-            }
-            #expect(peak == shader.scratch.count, "\(shader.id)")
+            try expectKernelsFit(kernels, scratchCount: shader.scratch.count, library: library, shader.id)
         }
     }
 
-    @Test(.requiresMetal4, .disabled(if: ProcessInfo.processInfo.environment["MTL_DEBUG_LAYER"] == "1", "Metal's debug layer allocates"))
+    @Test(.requiresMetal4, .requiresNoDebugLayer)
     func encodeDoesNotAllocate() throws {
         let image = TestImage(width: 40, height: 20)
         for node in try module.nodesByShader().values.joined() {
@@ -241,17 +217,7 @@ struct ModuleTests {
     }
 
     @Test(.requiresMetal4, .timeLimit(.minutes(1))) func releasesEverythingAfterDeactivation() async throws {
-        let host = try TestHost(Anime4KModule.self, resources: Bundle.module.resourceURL)
-        try host.activate()
-        let device = try #require(MTLCreateSystemDefaultDevice())
-        for node in try #require(host.nodeType("mode")).make() {
-            try node.prepare(device: device)
-        }
-        host.retire()
-        while !host.isDestroyed {
-            try await Task.sleep(for: .milliseconds(5))
-        }
-        #expect(host.liveReferences == 0)
+        try await expectReleasesEverything(Anime4KModule.self, type: "mode", resources: Bundle.module.resourceURL)
     }
 
     @Test func needsItsMetalLibrary() throws {

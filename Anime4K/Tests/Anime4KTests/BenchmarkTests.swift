@@ -7,7 +7,7 @@ import Testing
 /// Prints the GPU time per frame of every mode, the sum of its nodes', in a run of its own: `scripts/check.sh --benchmark`.
 @MainActor
 struct BenchmarkTests {
-    @Test(.enabled(if: ProcessInfo.processInfo.environment["BENCHMARK"] == "1", "run scripts/check.sh --benchmark"), .requiresMetal4)
+    @Test(.isBenchmark, .requiresMetal4)
     func gpuTimes() throws {
         let module = try ActiveModule()
         // Noise, as a constant picture might compress better.
