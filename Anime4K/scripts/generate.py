@@ -14,7 +14,7 @@ from pathlib import Path
 
 import anime4k
 
-SHADERS = anime4k.ROOT / "Shaders"
+SHADERS = anime4k.ROOT / "Sources/Anime4K/Shaders"
 CATALOG = anime4k.ROOT / "Sources/Anime4K/Catalog.swift"
 
 # Hand-written kernels of the non-CNN shaders, per pass.
