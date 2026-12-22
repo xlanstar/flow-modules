@@ -9,6 +9,11 @@ namespace artcnn {
 
 using shared::add;
 
+/// `sum + weights * value`
+inline half4 add(half4 sum, half4 weights, half value) {
+    return metal::fma(weights, half4(value), sum);
+}
+
 /// The texel at an offset, 0 outside the picture, as the networks are trained.
 constexpr metal::sampler texel(metal::coord::pixel, metal::filter::nearest, metal::address::clamp_to_zero);
 

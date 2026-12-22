@@ -32,43 +32,13 @@ struct Band {
     uint2 pixel(uint2 gid) const constant { return gid + uint2(0, origin); }
 };
 
-// Chains of fma: an operation less per channel than a product and a sum, and fewer registers.
-
-// Not a template with a loop: ArtCNN took 19% longer.
-
-/// `sum + weights * value`
+/// `sum + weights * value`: a chain of fma has an operation less per channel than a product and a sum, and needs fewer
+/// registers. Not a template with a loop: ArtCNN took 19% longer.
 inline half4 add(half4 sum, metal::half4x4 weights, half4 value) {
     sum = metal::fma(weights[3], half4(value.w), sum);
     sum = metal::fma(weights[2], half4(value.z), sum);
     sum = metal::fma(weights[1], half4(value.y), sum);
     return metal::fma(weights[0], half4(value.x), sum);
-}
-
-/// `sum + weights * value`
-inline half4 add(half4 sum, metal::half3x4 weights, half3 value) {
-    sum = metal::fma(weights[2], half4(value.z), sum);
-    sum = metal::fma(weights[1], half4(value.y), sum);
-    return metal::fma(weights[0], half4(value.x), sum);
-}
-
-/// `sum + weights * value`, rounded only when stored
-inline float4 add(float4 sum, metal::half4x4 weights, half4 value) {
-    sum = metal::fma(float4(weights[3]), float4(value.w), sum);
-    sum = metal::fma(float4(weights[2]), float4(value.z), sum);
-    sum = metal::fma(float4(weights[1]), float4(value.y), sum);
-    return metal::fma(float4(weights[0]), float4(value.x), sum);
-}
-
-/// `sum + weights * value`, rounded only when stored
-inline float4 add(float4 sum, metal::half3x4 weights, half3 value) {
-    sum = metal::fma(float4(weights[2]), float4(value.z), sum);
-    sum = metal::fma(float4(weights[1]), float4(value.y), sum);
-    return metal::fma(float4(weights[0]), float4(value.x), sum);
-}
-
-/// `sum + weights * value`
-inline half4 add(half4 sum, half4 weights, half value) {
-    return metal::fma(weights, half4(value), sum);
 }
 
 }  // namespace shared
