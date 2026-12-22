@@ -32,46 +32,35 @@ struct DispatchList: Sendable {
     }
 
     func encode(_ encoder: any MTL4ComputeCommandEncoder, pass: Metal4NodePass) {
-        let height = pass.input.texture.height
+        let (width, height) = (pass.input.texture.width, pass.input.texture.height)
         let scratchHeight = pass.scratch.count > 0 ? min(pass.scratch[0].height, height) : height
-        var row = 0
-        var offset = 0
+        var (row, offset) = (0, 0)
         while row < height {
             let band = Band(from: row, height: scratchHeight, margin: margin ?? 0, pictureHeight: height)
             // A decoded plane may have another size than planned: its bands may not fit in the uniforms, or not move on.
             guard band.nextRow > row, offset + MemoryLayout<BandUniforms>.stride <= pass.uniformLength else { break }
             let uniforms = BandUniforms(origin: UInt32(band.origin), first: UInt32(band.first), multiplier: pass.input.multiplier)
             pass.storeUniform(uniforms, at: offset)
-            encode(encoder, pass: pass, band: band, uniforms: pass.uniformAddress + UInt64(offset))
+            // Not `for … in`, whose iterator allocates in debug builds.
+            var index = 0
+            while index < kernels.count {
+                // Each dispatch reads what the one before it wrote, or writes what that read.
+                if row > 0 || index > 0 { encoder.barrier(afterEncoderStages: .dispatch, beforeEncoderStages: .dispatch, visibilityOptions: .device) }
+                let dispatch = dispatches[index]
+                let threads = dispatch.margin.map { (width, (band.rows(margin: $0).count + dispatch.rows - 1) / dispatch.rows) }
+                    ?? (pass.output.width, pass.output.height)
+                kernels[index].dispatch(encoder, width: threads.0, height: threads.1) { table in
+                    table.setAddress(pass.uniformAddress + UInt64(offset), index: 0)
+                    var index = 0
+                    while index < dispatch.textures.count {
+                        table.setTexture(pass.texture(dispatch.textures[index]).gpuResourceID, index: index)
+                        index += 1
+                    }
+                }
+                index += 1
+            }
             row = band.nextRow
             offset += MemoryLayout<BandUniforms>.stride
-        }
-    }
-
-    private func encode(_ encoder: any MTL4ComputeCommandEncoder, pass: Metal4NodePass, band: Band, uniforms: UInt64) {
-        // Not `for … in`, whose iterator allocates in debug builds.
-        var index = 0
-        while index < kernels.count {
-            defer { index += 1 }
-            // Each dispatch reads what the one before it wrote, or writes what that read.
-            if index > 0 || band.origin + band.first > 0 {
-                encoder.barrier(afterEncoderStages: .dispatch, beforeEncoderStages: .dispatch, visibilityOptions: .device)
-            }
-            let dispatch = dispatches[index]
-            let textures = dispatch.textures
-            let (width, height) = if let margin = dispatch.margin {
-                (pass.input.texture.width, (band.rows(margin: margin).count + dispatch.rows - 1) / dispatch.rows)
-            } else {
-                (pass.output.width, pass.output.height)
-            }
-            kernels[index].dispatch(encoder, width: width, height: height) { table in
-                table.setAddress(uniforms, index: 0)
-                var index = 0
-                while index < textures.count {
-                    table.setTexture(pass.texture(textures[index]).gpuResourceID, index: index)
-                    index += 1
-                }
-            }
         }
     }
 }
