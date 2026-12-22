@@ -74,15 +74,33 @@ struct ModuleTests {
 
     @Test(.requiresMetal4, arguments: ArtCNNShader.all) func bandsChangeNothing(_ shader: ArtCNNShader) throws {
         try expectSameInBands(margin: shader.margin, shader.name) { picture, bandCount in
-            let host = try BandedModule.$bandCount.withValue(bandCount) {
-                let host = try TestHost(BandedModule.self, resources: Bundle.module.resourceURL)
-                try host.activate()
-                return host
-            }
-            return try #require(host.displayNode(shader.name)).render(
+            try bandedNode(shader, bandCount: bandCount).render(
                 picture, scaledSize: PixelSize(width: 2 * picture.width, height: 2 * picture.height)
             )
         }
+    }
+
+    /// The luma is a decoded plane, whose size a stream may change before Flow makes a new plan. The picture may be wrong
+    /// then, but nothing may trap or loop.
+    @Test(.requiresMetal4, .timeLimit(.minutes(1)), arguments: [(4, 1), (10, 1), (300, 1), (300, 8)])
+    func encodesFramesOfAnotherSize(planned: Int, bandCount: Int) throws {
+        let device = try #require(MTLCreateSystemDefaultDevice())
+        let node = try bandedNode(ArtCNNShader.all[0], bandCount: bandCount)
+        let textures = try node.configure(PixelSize(width: 64, height: planned), scaledSize: PixelSize(width: 128, height: 2 * planned))
+        for (width, height) in [(64, 1), (64, planned - 1), (32, planned / 2), (64, planned + 1), (128, 2 * planned), (64, 16384)] {
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r16Unorm, width: width, height: height, mipmapped: false)
+            let frame = try #require(device.makeTexture(descriptor: descriptor))
+            _ = try node.run(input: Metal4NodeTexture(texture: frame), textures: textures)
+        }
+    }
+
+    private func bandedNode(_ shader: ArtCNNShader, bandCount: Int) throws -> TestDisplayNode {
+        let host = try BandedModule.$bandCount.withValue(bandCount) {
+            let host = try TestHost(BandedModule.self, resources: Bundle.module.resourceURL)
+            try host.activate()
+            return host
+        }
+        return try #require(host.displayNode(shader.name))
     }
 
     // MARK: Half precision

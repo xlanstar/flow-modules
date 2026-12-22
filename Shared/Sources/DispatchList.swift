@@ -37,11 +37,13 @@ struct DispatchList: Sendable {
 
     func encode(_ encoder: any MTL4ComputeCommandEncoder, pass: Metal4NodePass) {
         let height = pass.input.texture.height
-        let scratchHeight = pass.scratch.count > 0 ? pass.scratch[0].height : height
+        let scratchHeight = pass.scratch.count > 0 ? min(pass.scratch[0].height, height) : height
         var row = 0
         var offset = 0
         while row < height {
             let band = Band(from: row, height: scratchHeight, margin: margin ?? 0, pictureHeight: height, multiplier: pass.input.multiplier)
+            // A decoded plane may have another size than planned: its bands may not fit in the uniforms, or not move on.
+            guard band.nextRow > row, offset + MemoryLayout<Band>.stride <= pass.uniformLength else { break }
             pass.storeUniform(band, at: offset)
             encode(encoder, pass: pass, uniforms: pass.uniformAddress + UInt64(offset), isFirst: row == 0)
             row = band.nextRow
@@ -115,7 +117,7 @@ struct Band {
         let origin = min(max(row - margin, 0), pictureHeight - height)
         self.origin = UInt16(origin)
         first = UInt16(row - origin)
-        end = UInt16(origin + height == pictureHeight ? height : (height - margin) / 2 * 2)
+        end = UInt16(origin + height == pictureHeight ? height : max(height - margin, 0) / 2 * 2)
         self.height = UInt16(height)
         self.multiplier = multiplier
     }
