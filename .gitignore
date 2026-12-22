@@ -1,5 +1,7 @@
 .build/
 .swiftpm/
-/tmp/
-/goldens/
+.DS_Store
 __pycache__/
+# Downloaded shaders and mpv's reference pictures (each module's scripts).
+/*/tmp/
+/*/goldens/

@@ -1,0 +1,13 @@
+# Flow Modules
+
+Flow 的官方模組，每個資料夾一個模組，各有自己的 package、`flowmodule.json`、`LICENSE` 與版本。設計見 Flow repository 的 `roadmap/architecture.md#官方模組`，SDK 見其 `docs/module-sdk.md`。
+
+## Conventions
+
+- 模組 id 為 `dev.lanstar.<名稱>`；元件、節點類型與 Property 的 id 以模組 id 加 `.` 開頭
+- 只用模組 SDK 的公開 API；缺的能力補在 Flow 的 SDK，不在此繞過
+- `encode` 在 Render 執行緒每幀執行：不可阻塞、上鎖或配置記憶體
+- 兩個以上的模組用到的程式碼與腳本才移到共用的資料夾
+- 產生的檔案只改產生它的腳本；下載的原始 shader 與參考圖不提交
+- 收錄第三方 shader 或模型前確認授權，並在該模組的 `LICENSE` 附上聲明
+- 文件跟註解必須簡短；實作註解只寫 Why
