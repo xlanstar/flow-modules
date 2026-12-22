@@ -67,24 +67,56 @@ struct ModuleTests {
         #expect(result.skipped == skipped.map { "\(ActiveModule.id).\($0)" })
     }
 
-    /// Both axes must need it, and odd sizes round as mpv's.
-    @Test func sizesAreOfBothAxes() throws {
+    /// The upscalers' `//!WHEN` is of the picture, the downscalers' of the source (NATIVE), here half the picture as
+    /// another node upscaled it: 3x still takes the ×4 one.
+    @Test(.requiresMetal4) func downscalesByTheSourcesSize() throws {
+        let result = try NodeGraph(nodes: module.nodes("A", "Fast")).render(
+            TestImage(width: 80, height: 40), sourceSize: PixelSize(width: 40, height: 20), output: PixelSize(width: 120, height: 60)
+        )
+        #expect(result.picture.size == PixelSize(width: 120, height: 60))
+        #expect(result.skipped == ["\(ActiveModule.id).AutoDownscalePre_x2"])
+    }
+
+    /// The downscalers' `//!WHEN`, `//!WIDTH`, and `//!HEIGHT` at their limits for a source of 1000 × 500: both axes over
+    /// 1.2 and under 2 for ×2, over 2.4 and under 4 for ×4, which halves and rounds.
+    @Test(arguments: [
+        (scaled: (1200, 600), x2: nil, x4: nil),
+        ((1201, 600), nil, nil),
+        ((1201, 601), (1201, 601), nil),
+        ((1999, 999), (1999, 999), nil),
+        ((1999, 1000), nil, nil),
+        ((2400, 1200), nil, nil),
+        ((2401, 1201), nil, (1201, 601)),
+        ((3999, 1999), nil, (2000, 1000)),
+        ((4000, 1999), nil, nil),
+    ] as [(scaled: (Int, Int), x2: (Int, Int)?, x4: (Int, Int)?)])
+    func downscalersRunAsInMPV(scaled: (Int, Int), x2: (Int, Int)?, x4: (Int, Int)?) throws {
         let nodes = try module.nodesByShader()
-        let image = TestImage(width: 40, height: 20)
-        let upscaler = try #require(nodes["Upscale_CNN_x2_S"]?.first)
-        #expect(!upscaler.runs(image, scaledSize: PixelSize(width: 80, height: 20)))
-        let downscaler = try #require(nodes["AutoDownscalePre_x4"]?.first)
-        let output = try downscaler.configure(image, scaledSize: PixelSize(width: 121, height: 61), bindings: ["STATSMAX": image]).output
-        #expect(output.size == PixelSize(width: 61, height: 31))
+        for (shader, expected) in [("AutoDownscalePre_x2", x2), ("AutoDownscalePre_x4", x4)] {
+            let node = try #require(nodes[shader]?.first)
+            for picture in [TestImage(width: 1000, height: 500), TestImage(width: 2000, height: 1000)] {
+                let textures = try? node.configure(
+                    picture, sourceSize: PixelSize(width: 1000, height: 500), scaledSize: PixelSize(width: scaled.0, height: scaled.1)
+                )
+                #expect(textures?.output.size == expected.map { PixelSize(width: $0.0, height: $0.1) }, "\(shader)")
+            }
+        }
+    }
+
+    @Test func upscalersNeedBothAxes() throws {
+        let upscaler = try #require(module.nodesByShader()["Upscale_CNN_x2_S"]?.first)
+        #expect(!upscaler.runs(TestImage(width: 40, height: 20), scaledSize: PixelSize(width: 80, height: 20)))
     }
 
     // MARK: Clamp_Highlights
 
-    /// mpv's pictures cannot show it: alone, it changes nothing.
+    /// mpv's pictures cannot show it: alone, it changes nothing. One channel, as `//!COMPONENTS 1`.
     @Test(.requiresMetal4) func statisticsAreTheBrightestOfFiveByFive() throws {
         var image = TestImage(width: 12, height: 10, fill: SIMD4(0.1, 0.1, 0.1, 1))
         image.pixels[4 * 12 + 6] = SIMD4(0.9, 0.6, 0.3, 1)
-        let statistics = try clamp(at: .main).render(image)
+        let node = try clamp(at: .main)
+        #expect(try node.configure(image, scaledSize: image.size).output.pixelFormat == .r16Float)
+        let statistics = try node.render(image)
         for (index, pixel) in statistics.pixels.enumerated() {
             let isNear = abs(index % 12 - 6) <= 2 && abs(index / 12 - 4) <= 2
             #expect(abs(pixel.x - (isNear ? 0.6555 : 0.1)) < 0.001, "\(index % 12), \(index / 12)")

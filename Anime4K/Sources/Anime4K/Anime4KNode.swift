@@ -1,51 +1,38 @@
-package import FlowModuleSDK
-package import Metal
+import FlowModuleSDK
+import Metal
 
 /// An `Anime4KShader` as one node: a dispatch per kernel, with scratch textures between them.
-package final class Anime4KNode: Metal4ShaderNode {
-    package let descriptor: NodeDescriptor
+final class Anime4KNode: Metal4ShaderNode {
+    let descriptor: NodeDescriptor
     private let shader: Anime4KShader
+    private let host: ModuleHost
     private let kernels: [Metal4ComputeKernel]
-    private let makeLibrary: @Sendable (any MTLDevice) throws -> any MTLLibrary
 
-    package init(shader: Anime4KShader, id: String, makeLibrary: @escaping @Sendable (any MTLDevice) throws -> any MTLLibrary) {
+    init(shader: Anime4KShader, host: ModuleHost) {
         self.shader = shader
-        self.makeLibrary = makeLibrary
+        self.host = host
         kernels = shader.dispatches.map { Metal4ComputeKernel(function: $0.function, textures: $0.textures.count) }
         descriptor = NodeDescriptor(
-            id: id, hook: shader.hook, bindings: shader.binding.map { [$0] } ?? [], savedTexture: shader.savedTexture
+            id: host.componentID(shader.id), hook: shader.hook, bindings: shader.binding.map { [$0] } ?? [], savedTexture: shader.savedTexture
         )
     }
 
-    package func configure(input: NodeSpec, context: NodeContext) throws -> NodeTextures {
-        let original = shader.binding.flatMap { context.bindings[$0]?.size }
-        let size = try shader.output.size(input: input.size, original: original, scaled: context.scaledSize)
+    func configure(input: NodeSpec, context: NodeContext) throws -> NodeTextures {
+        let size = try shader.output.size(input: input.size, source: context.sourceSize, scaled: context.scaledSize)
         return NodeTextures(
-            output: NodeSpec(size: size, pixelFormat: .rgba16Float, offset: input.offset),
+            output: NodeSpec(size: size, pixelFormat: shader.outputFormat, offset: input.offset),
             scratch: shader.scratch.map { ScratchTexture(size: input.size, format: $0) }
         )
     }
 
-    package func prepare(device: any MTLDevice) throws {
+    func prepare(device: any MTLDevice) throws {
         for kernel in kernels {
             // Again for each kernel not made yet: Metal takes 0.1 ms, and nothing keeps the library.
-            try kernel.prepare(device: device, library: makeLibrary(device))
+            try kernel.prepare(device: device, library: host.makeShaderLibrary(device: device))
         }
     }
 
-    package func encode(_ encoder: any MTL4ComputeCommandEncoder, pass: Metal4NodePass) {
-        encode(encoder) { texture in
-            switch texture {
-            case .input: pass.input.texture
-            case .binding: pass.bindings[0].texture
-            case .scratch(let index): pass.scratch[index]
-            case .output: pass.output
-            }
-        }
-    }
-
-    /// Apart from `Metal4NodePass`, which only the SDK makes, for the benchmark.
-    package func encode(_ encoder: any MTL4ComputeCommandEncoder, texture: (Anime4KTexture) -> any MTLTexture) {
+    func encode(_ encoder: any MTL4ComputeCommandEncoder, pass: Metal4NodePass) {
         // Not `for … in`, whose iterator allocates in debug builds.
         var index = 0
         while index < kernels.count {
@@ -56,13 +43,24 @@ package final class Anime4KNode: Metal4ShaderNode {
             // output may be a drawable of another size.
             let isPerOutput = if case .doubled = shader.output { false } else { index == kernels.count - 1 }
             let textures = shader.dispatches[index].textures
-            kernels[index].dispatch(encoder, size: texture(isPerOutput ? .output : .input)) { table in
+            kernels[index].dispatch(encoder, size: pass.texture(isPerOutput ? .output : .input)) { table in
                 var index = 0
                 while index < textures.count {
-                    table.setTexture(texture(textures[index]).gpuResourceID, index: index)
+                    table.setTexture(pass.texture(textures[index]).gpuResourceID, index: index)
                     index += 1
                 }
             }
+        }
+    }
+}
+
+extension Metal4NodePass {
+    fileprivate func texture(_ texture: Anime4KTexture) -> any MTLTexture {
+        switch texture {
+        case .input: input.texture
+        case .binding: bindings[0].texture
+        case .scratch(let index): scratch[index]
+        case .output: output
         }
     }
 }

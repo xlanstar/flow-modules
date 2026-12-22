@@ -145,7 +145,7 @@ extension Anime4KShader {
 
 extension Anime4KMode {
     /// GLSL_Instructions.md's modes, for higher-end (HQ) and lower-end (Fast) GPUs.
-    package static let official: [Anime4KMode] = [
+    static let official: [Anime4KMode] = [
         Anime4KMode(name: "A", quality: "HQ", shaders: ["Clamp_Highlights", "Restore_CNN_VL", "Upscale_CNN_x2_VL", "AutoDownscalePre_x2", "AutoDownscalePre_x4", "Upscale_CNN_x2_M"]),
         Anime4KMode(name: "B", quality: "HQ", shaders: ["Clamp_Highlights", "Restore_CNN_Soft_VL", "Upscale_CNN_x2_VL", "AutoDownscalePre_x2", "AutoDownscalePre_x4", "Upscale_CNN_x2_M"]),
         Anime4KMode(name: "C", quality: "HQ", shaders: ["Clamp_Highlights", "Upscale_Denoise_CNN_x2_VL", "AutoDownscalePre_x2", "AutoDownscalePre_x4", "Upscale_CNN_x2_M"]),

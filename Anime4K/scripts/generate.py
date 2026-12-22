@@ -327,7 +327,7 @@ def main():
         "",
         "extension Anime4KMode {",
         "    /// GLSL_Instructions.md's modes, for higher-end (HQ) and lower-end (Fast) GPUs.",
-        "    package static let official: [Anime4KMode] = [",
+        "    static let official: [Anime4KMode] = [",
         *modes,
         "    ]",
         "}",

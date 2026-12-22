@@ -21,10 +21,7 @@ struct GoldenTests {
     }
 
     @Test(arguments: Set(Anime4KShader.all.map(\.name)).sorted()) func shaderMatchesMPV(_ shader: String) throws {
-        let nodes = try module.nodesByShader()
-        // The downscalers bind what Clamp_Highlights saves, which leaves the picture as it was.
-        let statistics = try #require(nodes["Clamp_Highlights"]).filter { $0.descriptor.savedTexture != nil && shader != "Clamp_Highlights" }
-        try expectMatch("shader-\(shader)", statistics + #require(nodes[shader]))
+        try expectMatch("shader-\(shader)", #require(module.nodesByShader()[shader]))
     }
 
     @Test(arguments: Anime4KMode.official, ["1x", "1.5x", "2x", "3x", "4x"]) func modeMatchesMPV(_ mode: Anime4KMode, scale: String) throws {
@@ -56,11 +53,11 @@ struct GoldenTests {
         #expect(worst <= Self.maximumError)
     }
 
-    /// mpv's `--scale=bilinear`, which a downscaler does too at any size its binding makes it run at.
+    /// mpv's `--scale=bilinear`, which a downscaler does too for any source size that makes it run.
     private func scale(_ picture: TestImage, to size: PixelSize) throws -> TestImage {
         let downscaler = try #require(module.nodesByShader()["AutoDownscalePre_x2"]?.first)
-        let binding = TestImage(width: size.width * 2 / 3, height: size.height * 2 / 3)
-        return try downscaler.render(picture, scaledSize: size, bindings: ["STATSMAX": binding])
+        let sourceSize = PixelSize(width: size.width * 2 / 3, height: size.height * 2 / 3)
+        return try downscaler.render(picture, sourceSize: sourceSize, scaledSize: size)
     }
 }
 

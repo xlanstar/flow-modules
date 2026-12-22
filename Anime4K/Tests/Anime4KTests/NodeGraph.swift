@@ -10,19 +10,27 @@ import Testing
 struct NodeGraph {
     let nodes: [TestDisplayNode]
 
-    /// `source` for a picture scaled to `output`: the picture before `scale`, and the ids of the nodes left out.
-    func render(_ source: TestImage, output: PixelSize) throws -> (picture: TestImage, skipped: [String]) {
-        var picture = source
+    /// Calls `visit` with a node's picture and bindings before it renders.
+    typealias Visit = (_ node: TestDisplayNode, _ picture: TestImage, _ bindings: [String: TestImage]) throws -> Void
+
+    /// `picture`, of a source of `sourceSize` (its own by default), for `output`: the picture before `scale`, and the ids
+    /// of the nodes left out.
+    func render(
+        _ picture: TestImage, sourceSize: PixelSize? = nil, output: PixelSize, visit: Visit = { _, _, _ in }
+    ) throws -> (picture: TestImage, skipped: [String]) {
+        let sourceSize = sourceSize ?? picture.size
+        var picture = picture
         var saved: [String: TestImage] = [:]
         var skipped: [String] = []
         for hook in [Hook.main, .preKernel] {
             for node in nodes where node.descriptor.hook == hook {
                 let bindings = saved.filter { node.descriptor.bindings.contains($0.key) }
-                guard node.runs(picture, scaledSize: output, bindings: bindings) else {
+                guard node.runs(picture, sourceSize: sourceSize, scaledSize: output, bindings: bindings) else {
                     skipped.append(node.id)
                     continue
                 }
-                let image = try node.render(picture, scaledSize: output, bindings: bindings)
+                try visit(node, picture, bindings)
+                let image = try node.render(picture, sourceSize: sourceSize, scaledSize: output, bindings: bindings)
                 if let name = node.descriptor.savedTexture { saved[name] = image } else { picture = image }
             }
         }
@@ -35,15 +43,18 @@ extension Trait where Self == ConditionTrait {
 }
 
 extension TestDisplayNode {
-    func configure(_ image: TestImage, scaledSize: PixelSize, bindings: [String: TestImage] = [:]) throws(ModuleError) -> NodeTextures {
+    func configure(
+        _ image: TestImage, sourceSize: PixelSize? = nil, scaledSize: PixelSize, bindings: [String: TestImage] = [:]
+    ) throws(ModuleError) -> NodeTextures {
         let context = NodeContext(
-            hook: descriptor.hook, scaledSize: scaledSize, bindings: bindings.mapValues { NodeSpec(size: $0.size, pixelFormat: .rgba16Float) }
+            hook: descriptor.hook, sourceSize: sourceSize ?? image.size, scaledSize: scaledSize,
+            bindings: bindings.mapValues { NodeSpec(size: $0.size, pixelFormat: .rgba16Float) }
         )
         return try configure(input: NodeSpec(size: image.size, pixelFormat: .rgba16Float), context: context)
     }
 
-    func runs(_ image: TestImage, scaledSize: PixelSize, bindings: [String: TestImage] = [:]) -> Bool {
-        (try? configure(image, scaledSize: scaledSize, bindings: bindings)) != nil
+    func runs(_ image: TestImage, sourceSize: PixelSize? = nil, scaledSize: PixelSize, bindings: [String: TestImage] = [:]) -> Bool {
+        (try? configure(image, sourceSize: sourceSize, scaledSize: scaledSize, bindings: bindings)) != nil
     }
 }
 

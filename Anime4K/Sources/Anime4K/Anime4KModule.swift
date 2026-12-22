@@ -37,9 +37,7 @@ struct Anime4KModeType: NodeType {
     func make(_ arguments: [String: PropertyValue]) throws -> [any RenderNode] {
         let mode = Anime4KMode.official.first { .string($0.name) == arguments["mode"] && .string($0.quality) == arguments["quality"] }
         guard let mode else { throw ModuleError(.failed, "no such mode") }
-        return mode.nodes.map { shader in
-            Anime4KNode(shader: shader, id: host.componentID(shader.id)) { [host] in try host.makeShaderLibrary(device: $0) }
-        }
+        return mode.nodes.map { Anime4KNode(shader: $0, host: host) }
     }
 
     private static func choices(_ value: (Anime4KMode) -> String) -> [String] {
