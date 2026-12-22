@@ -1,4 +1,5 @@
 public import FlowModuleSDK
+import Metal
 
 /// The entry point: Flow calls it once, on the main thread.
 @_cdecl("flow_module_v0")
@@ -6,14 +7,7 @@ public func flowModuleV0(host: UnsafeRawPointer?, module: UnsafeMutableRawPointe
     FlowModuleSDK.entry(Anime4KModule.self, host: host, module: module, error: error)
 }
 
-/// Registers a node per shader of a mode, one per hook for a shader at two, in the mode's order: modules' nodes at a hook
-/// run in registration order, as mpv runs `glsl-shaders`.
 final class Anime4KModule: FlowModule {
-    static let id = "dev.lanstar.anime4k"
-    static let uses: Set<Capability> = [.displayNode, .displayNodeMetal4]
-    /// Until the module lets the user choose one.
-    static let mode = "A (HQ)"
-
     let host: ModuleHost
 
     init(host: ModuleHost) {
@@ -21,20 +15,34 @@ final class Anime4KModule: FlowModule {
     }
 
     func activate(_ components: ComponentRegistry) throws {
-        let library = ShaderLibrary { [host] in try host.resourcesDirectory() }
-        for node in try Self.nodes(mode: Self.mode, library: library) {
-            try components.register(node)
+        try components.register(Anime4KModeType(host: host))
+    }
+}
+
+/// An official mode: its shaders' nodes, in the order of mpv's `glsl-shaders`.
+struct Anime4KModeType: NodeType {
+    let host: ModuleHost
+
+    var id: String { host.componentID("mode") }
+    var title: String { "Anime4K" }
+    var parameters: [NodeParameter] {
+        [
+            NodeParameter(name: "mode", title: "Mode", kind: .choice(Self.choices(\.name)), defaultValue: .string("A")),
+            NodeParameter(name: "quality", title: "Quality", kind: .choice(Self.choices(\.quality)), defaultValue: .string("HQ")),
+        ]
+    }
+
+    // No `update`: other arguments are other nodes. Entries share no kernels: Metal caches the compiled code, and a
+    // kernel's argument table is for one thread, while each player of Flow has a Render thread.
+    func make(_ arguments: [String: PropertyValue]) throws -> [any RenderNode] {
+        let mode = Anime4KMode.official.first { .string($0.name) == arguments["mode"] && .string($0.quality) == arguments["quality"] }
+        guard let mode else { throw ModuleError(.failed, "no such mode") }
+        return mode.nodes.map { shader in
+            Anime4KNode(shader: shader, id: host.componentID(shader.id)) { [host] in try host.makeShaderLibrary(device: $0) }
         }
     }
 
-    static func nodes(mode name: String, library: ShaderLibrary) throws -> [Anime4KShaderNode] {
-        guard let mode = Anime4KMode.official.first(where: { $0.name == name }) else { throw ModuleError(.failed, "no mode \(name)") }
-        return try mode.shaders.flatMap { name in
-            guard let shader = Anime4KShader.named(name) else { throw ModuleError(.failed, "no shader \(name)") }
-            let hooks = shader.passes.map(\.hook).reduce(into: [Anime4KHook]()) { hooks, hook in
-                if !hooks.contains(hook) { hooks.append(hook) }
-            }
-            return hooks.map { Anime4KShaderNode(shader: shader, hook: $0, library: library) }
-        }
+    private static func choices(_ value: (Anime4KMode) -> String) -> [String] {
+        Anime4KMode.official.map(value).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
     }
 }

@@ -7,9 +7,9 @@
 using namespace metal;
 
 // The maximum luma of 5 texels across; the sampler's offsets must be constants.
-kernel void anime4k_clamp_highlights_0(texture2d<float> HOOKED [[texture(0)]],
-                                       texture2d<float, access::write> output [[texture(1)]],
-                                       uint2 gid [[thread_position_in_grid]]) {
+kernel void clamp_highlights_0(texture2d<float> HOOKED [[texture(0)]],
+                               texture2d<float, access::write> output [[texture(1)]],
+                               uint2 gid [[thread_position_in_grid]]) {
     const float2 p = float2(gid) + 0.5f;
     float m = 0.0f;
     m = max(a4k::luma(HOOKED.sample(a4k::texel, p, level(0), int2(-2, 0))), m);
@@ -21,9 +21,9 @@ kernel void anime4k_clamp_highlights_0(texture2d<float> HOOKED [[texture(0)]],
 }
 
 // Then of 5 down.
-kernel void anime4k_clamp_highlights_1(texture2d<float> STATSMAX [[texture(0)]],
-                                       texture2d<float, access::write> output [[texture(1)]],
-                                       uint2 gid [[thread_position_in_grid]]) {
+kernel void clamp_highlights_1(texture2d<float> STATSMAX [[texture(0)]],
+                               texture2d<float, access::write> output [[texture(1)]],
+                               uint2 gid [[thread_position_in_grid]]) {
     const float2 p = float2(gid) + 0.5f;
     float m = 0.0f;
     m = max(STATSMAX.sample(a4k::texel, p, level(0), int2(0, -2)).x, m);
@@ -35,10 +35,10 @@ kernel void anime4k_clamp_highlights_1(texture2d<float> STATSMAX [[texture(0)]],
 }
 
 // STATSMAX is the source's size; the picture may be upscaled by now.
-kernel void anime4k_clamp_highlights_2(texture2d<float> HOOKED [[texture(0)]],
-                                       texture2d<float> STATSMAX [[texture(1)]],
-                                       texture2d<float, access::write> output [[texture(2)]],
-                                       uint2 gid [[thread_position_in_grid]]) {
+kernel void clamp_highlights_2(texture2d<float> HOOKED [[texture(0)]],
+                               texture2d<float> STATSMAX [[texture(1)]],
+                               texture2d<float, access::write> output [[texture(2)]],
+                               uint2 gid [[thread_position_in_grid]]) {
     const float4 color = a4k::sample(HOOKED, gid, output);
     const float luma = a4k::luma(color);
     const float clamped = min(luma, a4k::sample(STATSMAX, gid, output).x);

@@ -59,17 +59,16 @@ def run(arguments):
 def shader_scale(name):
     if "Upscale" in name:
         return 2
-    return {"Anime4K_AutoDownscalePre_x2": 1.5, "Anime4K_AutoDownscalePre_x4": 3}.get(name, 1)
+    return {"AutoDownscalePre_x2": 1.5, "AutoDownscalePre_x4": 3}.get(name, 1)
 
 
 def cases():
     for name in anime4k.FILES:
         shader = anime4k.name(name)
         yield f"shader-{shader}", [shader], shader_scale(shader)
-    for mode, shaders in anime4k.MODES.items():
-        slug = re.sub(r"[^A-Za-z+]+", "-", mode).strip("-")
+    for (mode, quality), shaders in anime4k.MODES.items():
         for scale in SCALES:
-            yield f"mode-{slug}-{scale:g}x", shaders, scale
+            yield f"mode-{mode}-{quality}-{scale:g}x", shaders, scale
 
 
 def raw(png, out, pixel_format):
@@ -117,7 +116,7 @@ def main():
             out = GOLDENS / f"{case}.png"
             render(paths, shaders, size, out, script, source)
             raw(out, GOLDENS / f"{case}.rgb48", "rgb48le")
-            previous[case] = {"id": case, "shaders": shaders, "width": size[0], "height": size[1]}
+            previous[case] = {"id": case, "width": size[0], "height": size[1]}
             print(case)
     version = run(["mpv", "--version"]).decode().split("\n")[0]
     manifest.write_text(json.dumps({"mpv": version, "width": WIDTH, "height": HEIGHT,
