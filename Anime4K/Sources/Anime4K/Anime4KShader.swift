@@ -10,10 +10,10 @@ struct Anime4KShader: Sendable {
     /// Read as `PassTexture.binding`.
     var binding: String?
     var savedTexture: String?
-    /// Each of the input's size.
+    /// `DispatchList.scratch`'s formats.
     var scratch: [TextureFormat] = []
-    /// Of the input's grid, whose last kernel writes four pixels a thread in an upscaler; else the last is of the
-    /// output's, as that may be a drawable of another size.
+    /// `DispatchList`'s, of a CNN.
+    var margin: Int?
     let dispatches: [Dispatch]
 
     var id: String { hook == .preKernel ? "\(name).pre-kernel" : name }

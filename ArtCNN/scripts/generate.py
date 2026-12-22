@@ -5,13 +5,15 @@
 
 Fails on anything but the pinned, machine-written GLSL's form, so a new release cannot be ported wrongly in silence.
 
-mpv runs a pass for each 3x3 convolution. Two rules give the same result with fewer and smaller dispatches:
+mpv runs a pass for each 3x3 convolution. These rules give the same result with fewer and smaller dispatches:
 
 - Fold: a convolution without an activation is linear, so the one that reads it reads its input instead, with 5x5
   weights that are the product of both. A sum of two layers folds each. The folded layer needs no texture.
 - Edges: outside the picture every layer is 0, in training and in mpv, but folded weights would compute the folded
   layer there too. So the picture's outermost pixels take off again what came through those texels, in a function that
   is not inlined: inlined, it doubles the time of the last kernel for every pixel.
+- Bands: the kernels run on one band of the picture after another (`DispatchList`), so each computes the rows beyond the
+  band's that later layers read of scratch textures: `margin`.
 
 The last convolution writes the four pixels Depth-to-Space takes from it. The arithmetic is half precision, as in mpv on
 Apple GPUs. Textures hold four channels each: mpv's tiles of one large texture read slower.
@@ -22,7 +24,7 @@ import struct
 
 import artcnn
 import mpv_glsl
-from mpv_glsl import Pass, numbers
+from mpv_glsl import KERNEL, Pass, numbers
 
 SOURCES = artcnn.ROOT / "Sources/ArtCNN"
 
@@ -197,7 +199,7 @@ class Side:
     def __init__(self, x, y):
         self.x, self.y = x, y
         self.sign = 1 if x and y else -1
-        conditions = [f"gid.{axis} == {'0' if at < 0 else f'last.{axis}'}" for axis, at in (("x", x), ("y", y)) if at]
+        conditions = [f"pixel.{axis} == {'0' if at < 0 else f'last.{axis}'}" for axis, at in (("x", x), ("y", y)) if at]
         self.condition = " && ".join(conditions)
 
     def is_beyond(self, tap):
@@ -232,6 +234,11 @@ class Layer:
             for inner in folded:
                 edge.add(convolution, inner, side)
             self.edges.append((side, edge))
+
+    @property
+    def reach(self):
+        """The rows above and below its own that it reads of scratch textures."""
+        return max((abs(y) for name, taps in self.sum.weights.items() if name != "LUMA" for _, y in taps), default=0)
 
 
 def parse(path):
@@ -272,9 +279,10 @@ def terms(sum_):
         for texel in range(1 if is_luma else len(rows[0]) // 4):
             for (x, y), rows in sorted(taps.items(), key=lambda tap: tap[0][::-1]):
                 texture = name if is_luma else f"{name}_{texel}"
-                sample = f"{texture}.sample(artcnn::texel, position, level(0), int2({x}, {y}))"
+                position = "float2(pixel) + 0.5f" if is_luma else "position"
+                sample = f"{texture}.sample(artcnn::texel, {position}, level(0), int2({x}, {y}))"
                 # Float: a 10-bit plane's samples may be small, and half would round them.
-                lines.append(f"l = half(multiplier * {sample}.r);" if is_luma else f"t = {sample};")
+                lines.append(f"l = half(band.multiplier * {sample}.r);" if is_luma else f"t = {sample};")
                 for write in range(len(rows) // 4):
                     if is_luma:
                         weights = f"half4({halves(rows[4 * write + n][0] for n in range(4))}), l"
@@ -284,8 +292,8 @@ def terms(sum_):
     return lines
 
 
-def kernel(function, layer, writes):
-    """The layer's MSL, which writes the textures `writes`."""
+def kernel(function, layer, writes, margin):
+    """The layer's MSL, which writes the textures `writes`; `margin` as `shared::Band.place`'s."""
     sum_ = layer.sum
     results = [f"r{n}" for n in range(len(sum_.bias) // 4)]
     # What it reads: names and their types.
@@ -295,42 +303,45 @@ def kernel(function, layer, writes):
         reads += [("LUMA", "texture2d<float> ")] if name == "LUMA" else [(f"{name}_{n}", "texture2d<half> ") for n in range(channels // 4)]
     first = reads[0][0]
     textures = reads + [(name, "texture2d<half, access::write> ") for name in writes]
-    arguments = [f"{kind}{name} [[texture({n})]]" for n, (name, kind) in enumerate(textures)]
+    arguments = ["constant shared::Band &band [[buffer(0)]]"]
+    arguments += [f"{kind}{name} [[texture({n})]]" for n, (name, kind) in enumerate(textures)]
     # What `terms` reads a texel into.
     temporaries = []
     if "LUMA" in sum_.weights:
-        reads.append(("multiplier", "constant float &"))
-        arguments.append("constant float &multiplier [[buffer(0)]]")
         temporaries.append("half l;")
     if set(sum_.weights) != {"LUMA"}:
         temporaries.append("half4 t;")
     arguments.append("uint2 gid [[thread_position_in_grid]]")
-    position = "const float2 position = float2(gid) + 0.5f;"
+    places = ["const uint2 pixel = band.pixel(gid);", "const float2 position = float2(gid) + 0.5f;"]
+    places = [place for place, names in zip(places, ({"LUMA"}, set(sum_.weights) - {"LUMA"})) if names & set(sum_.weights)]
 
-    body = [position]
+    body = [f"if (!band.place(gid, {margin})) {{ return; }}", *places]
     body += [f"half4 {result} = half4({halves(sum_.bias[4 * n:4 * n + 4])});" for n, result in enumerate(results)]
     body += temporaries + terms(sum_)
     source = ""
     if layer.edges:
+        if first != "LUMA":
+            layer.convolution.unsupported("edges without LUMA, whose size is the picture's")
         body += [
-            f"const uint2 last = uint2({first}.get_width(), {first}.get_height()) - 1;",
-            "if (any(gid == 0) || any(gid == last)) {",
-            f"    {function}_edges({', '.join([name for name, _ in reads] + results + ['gid', 'last'])});",
+            f"const uint2 last = uint2(LUMA.get_width(), LUMA.get_height()) - 1;",
+            "if (any(pixel == 0) || any(pixel == last)) {",
+            f"    {function}_edges({', '.join(['band', *[name for name, _ in reads], *results, 'gid', 'last'])});",
             "}",
         ]
-        edges = [position, *temporaries]
+        edges = [*places, *temporaries]
         for side, edge in layer.edges:
             edges.append(f"if ({side.condition}) {{")
             edges += [f"    {result} += half4({halves(edge.bias[4 * n:4 * n + 4])});" for n, result in enumerate(results)]
             edges += [f"    {line}" for line in terms(edge)]
             edges.append("}")
-        parameters = [f"{kind}{name}" for name, kind in reads] + [f"thread half4 &{result}" for result in results] + ["uint2 gid", "uint2 last"]
+        parameters = ["constant shared::Band &band", *[f"{kind}{name}" for name, kind in reads]]
+        parameters += [*[f"thread half4 &{result}" for result in results], "uint2 gid", "uint2 last"]
         source = msl(f"[[gnu::noinline]] static void {function}_edges", parameters, edges) + "\n"
     if writes == ["output"]:
-        body.append("artcnn::write_x2(output, gid, r0);")
+        body.append("artcnn::write_x2(output, band.pixel(gid), r0);")
     else:
         body += [f"{name}.write(max({result}, 0.0h), gid);" for name, result in zip(writes, results)]
-    return f"{source}// {', '.join(layer.descriptions)}\n{msl(f'kernel void {function}', arguments, body)}"
+    return f"{source}// {', '.join(layer.descriptions)}\n{msl(f'{KERNEL} {function}', arguments, body)}"
 
 
 def msl(name, parameters, body):
@@ -347,20 +358,21 @@ def port(name, path):
     # A layer reads the one before it only, so what it reads and what it writes take turns in two sets.
     textures = {"LUMA": [".input"]}
     count = max(layer.convolution.writes for layer in layers)
+    margins = [sum(layer.reach for layer in layers[n + 1:]) for n in range(len(layers))]
     for n, layer in enumerate(layers):
         function = f"{name.lower()}_{n}"
         writes = [f"{layer.convolution.save}_{i}" for i in range(layer.convolution.writes)]
         reads = [texture for read in layer.sum.weights for texture in textures[read]]
         textures = {"LUMA": [".input"], layer.convolution.save: [f".scratch({n % 2 * count + i})" for i in range(count)]}
         is_last = layer is layers[-1]
-        kernels.append(kernel(function, layer, ["output"] if is_last else writes))
+        kernels.append(kernel(function, layer, ["output"] if is_last else writes, margins[n]))
         bound = ", ".join(reads + ([".output"] if is_last else textures[layer.convolution.save]))
-        dispatches.append(f"                Dispatch(function: \"{function}\", textures: [{bound}]),")
+        dispatches.append(f"                Dispatch(function: \"{function}\", textures: [{bound}], grid: .scratch(0)),")
     network, _, variant = name.partition("_")
     entry = [
         "        ArtCNNShader(",
         f"            name: \"{name}\", quality: \"{artcnn.QUALITIES[network]}\", variant: \"{artcnn.VARIANTS[variant]}\",",
-        f"            scratchCount: {2 * count},",
+        f"            scratchCount: {2 * count}, margin: {margins[0]},",
         "            dispatches: [",
         *dispatches,
         "            ]",

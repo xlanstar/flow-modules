@@ -7,36 +7,40 @@
 using namespace metal;
 
 // Anime4K-v4.0-Restore-CNN-(S)-Conv-4x3x3x3
-kernel void restore_cnn_s_0(texture2d<half> MAIN [[texture(0)]],
-                            texture2d<half, access::write> conv2d_tf [[texture(1)]],
-                            uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void restore_cnn_s_0(constant shared::Band &band [[buffer(0)]],
+                                                                                       texture2d<half> MAIN [[texture(0)]],
+                                                                                       texture2d<half, access::write> conv2d_tf [[texture(1)]],
+                                                                                       uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 3)) { return; }
     half4 r0 = half4(-0.011108127h, -0.07481861h, 0.07640154h, 0.4964964h);
     half4 t;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(-1, -1));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(-1, -1));
     r0 += half3x4(-0.19288683h, -0.21397883h, 0.111997396h, -0.04791413h, -0.26682988h, -0.06144587h, -0.03601853h, -0.16693151h, 0.038494494h, -0.16651472h, 0.147657h, -0.083003886h) * t.rgb;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(-1, 0));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(-1, 0));
     r0 += half3x4(-0.14286195h, 0.08746566h, -0.40107322h, 0.12390977h, -0.33392772h, -0.18703035h, -0.21326795h, 0.04780781h, -0.15155545h, -0.0010025925h, -0.1554875h, -0.10676251h) * t.rgb;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(-1, 1));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(-1, 1));
     r0 += half3x4(0.28095165h, 0.022872915h, -0.21342312h, -0.29982176h, 0.025937587h, -0.055012174h, -0.33779636h, 0.0015666655h, 0.076416336h, 0.06656033h, -0.1557806h, 0.1078894h) * t.rgb;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(0, -1));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(0, -1));
     r0 += half3x4(-0.31584853h, 0.07527119h, 0.30713862h, -0.34014285h, -0.50103146h, -0.07217874h, 0.512807h, -0.09597398h, -0.32097813h, -0.051580857h, -0.022466356h, 0.01148551h) * t.rgb;
-    const half4 MAIN_0 = MAIN.read(gid);
+    const half4 MAIN_0 = MAIN.read(band.pixel(gid));
     r0 += half3x4(-0.026032459h, -0.04193211h, 0.37703893h, -0.031916667h, -0.27421117h, 1.0906446h, -0.049654085h, -0.19814016h, 0.07819544h, 0.06003738h, 0.1405805h, -0.0064135445h) * MAIN_0.rgb;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(0, 1));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(0, 1));
     r0 += half3x4(0.041450135h, 0.11319654h, -0.23237701h, 0.08443178h, 0.53344345h, 0.30857387h, -0.057264958h, -0.1575803h, 0.2325609h, -0.027797326h, -0.04544767h, -0.18720597h) * t.rgb;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(1, -1));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(1, -1));
     r0 += half3x4(0.2531829h, -0.074966915h, -0.27800754h, -0.3146097h, 0.20126024h, -0.5380133h, -0.15082566h, -0.19021043h, 0.29951036h, 0.17123336h, -0.01681872h, -0.12574998h) * t.rgb;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(1, 0));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(1, 0));
     r0 += half3x4(0.25203633h, 0.19882993h, 0.14906439h, 0.13593598h, 0.40712556h, 0.084902965h, 0.42969635h, 0.2961132h, -0.057267334h, -0.030388135h, 8.8084314e-05h, 0.0210724h) * t.rgb;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(1, 1));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(1, 1));
     r0 += half3x4(-0.13459359h, -0.12199573h, 0.12591946h, 0.24736497h, 0.2033463h, -0.09388599h, -0.094370656h, 0.1071285h, -0.18479438h, -0.066625565h, 0.08279283h, 0.20130983h) * t.rgb;
     conv2d_tf.write(r0, gid);
 }
 
 // Anime4K-v4.0-Restore-CNN-(S)-Conv-4x3x3x8
-kernel void restore_cnn_s_1(texture2d<half> conv2d_tf [[texture(0)]],
-                            texture2d<half, access::write> conv2d_1_tf [[texture(1)]],
-                            uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void restore_cnn_s_1(constant shared::Band &band [[buffer(0)]],
+                                                                                       texture2d<half> conv2d_tf [[texture(0)]],
+                                                                                       texture2d<half, access::write> conv2d_1_tf [[texture(1)]],
+                                                                                       uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 2)) { return; }
     half4 r0 = half4(-0.16371979h, -0.024620198h, -0.035754893h, 0.04176776h);
     half4 t;
     t = conv2d_tf.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(-1, -1));
@@ -70,9 +74,11 @@ kernel void restore_cnn_s_1(texture2d<half> conv2d_tf [[texture(0)]],
 }
 
 // Anime4K-v4.0-Restore-CNN-(S)-Conv-4x3x3x8
-kernel void restore_cnn_s_2(texture2d<half> conv2d_1_tf [[texture(0)]],
-                            texture2d<half, access::write> conv2d_2_tf [[texture(1)]],
-                            uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void restore_cnn_s_2(constant shared::Band &band [[buffer(0)]],
+                                                                                       texture2d<half> conv2d_1_tf [[texture(0)]],
+                                                                                       texture2d<half, access::write> conv2d_2_tf [[texture(1)]],
+                                                                                       uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 1)) { return; }
     half4 r0 = half4(-0.0036821906h, -0.050239526h, -0.01355402h, 0.00048220603h);
     half4 t;
     t = conv2d_1_tf.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(-1, -1));
@@ -106,10 +112,12 @@ kernel void restore_cnn_s_2(texture2d<half> conv2d_1_tf [[texture(0)]],
 }
 
 // Anime4K-v4.0-Restore-CNN-(S)-Conv-3x3x3x8
-kernel void restore_cnn_s_3(texture2d<half> conv2d_2_tf [[texture(0)]],
-                            texture2d<half> MAIN [[texture(1)]],
-                            texture2d<half, access::write> output [[texture(2)]],
-                            uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void restore_cnn_s_3(constant shared::Band &band [[buffer(0)]],
+                                                                                       texture2d<half> conv2d_2_tf [[texture(0)]],
+                                                                                       texture2d<half> MAIN [[texture(1)]],
+                                                                                       texture2d<half, access::write> output [[texture(2)]],
+                                                                                       uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 0)) { return; }
     half4 r0 = half4(-0.0052927984h, -0.0060193934h, -0.0048643993h, 0.0h);
     half4 t;
     t = conv2d_2_tf.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(-1, -1));
@@ -139,5 +147,5 @@ kernel void restore_cnn_s_3(texture2d<half> conv2d_2_tf [[texture(0)]],
     t = conv2d_2_tf.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(1, 1));
     r0 += half4x4(0.07975598h, 0.09597654h, 0.08997132h, 0.0h, -0.07844719h, -0.07880916h, -0.06835411h, 0.0h, 0.05668995h, 0.050163813h, 0.053357534h, 0.0h, -0.020040333h, -0.019867316h, -0.01907621h, 0.0h) * max(t, 0.0h);
     r0 += half4x4(0.060199022h, 0.06482763h, 0.059514645h, 0.0h, 0.026998974h, 0.028776823h, 0.024897143h, 0.0h, 0.17968474h, 0.19337215h, 0.16760105h, 0.0h, 0.0075838566h, 0.010503482h, 0.011993149h, 0.0h) * max(-t, 0.0h);
-    output.write(r0 + MAIN.read(gid), gid);
+    output.write(r0 + MAIN.read(band.pixel(gid)), band.pixel(gid));
 }

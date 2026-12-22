@@ -30,6 +30,21 @@ extension TestDisplayNode {
     }
 }
 
+extension NodeTextures {
+    /// Of the scratch textures, for benchmarks.
+    var scratchMegabytes: Double {
+        scratch.reduce(0) { sum, texture in
+            let bytes = switch texture.format {
+            case .r16Float: 2
+            case .rg16Float, .r32Float: 4
+            case .rgba16Float, .rg32Float: 8
+            case .rgba32Float: 16
+            }
+            return sum + Double(texture.size.width * texture.size.height * bytes) / 1e6
+        }
+    }
+}
+
 /// Flow deactivates `Module` and frees it once nothing uses it, though it made and prepared an entry of the node type
 /// `type`. `resources` has its metallib.
 @MainActor

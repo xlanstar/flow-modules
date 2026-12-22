@@ -3,6 +3,8 @@
 
 #include <metal_stdlib>
 
+#include "Kernels.h"
+
 namespace artcnn {
 
 /// The texel at an offset, 0 outside the picture, as the networks are trained.

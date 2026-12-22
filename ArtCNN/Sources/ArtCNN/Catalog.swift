@@ -4,68 +4,68 @@ extension ArtCNNShader {
     static let all: [ArtCNNShader] = [
         ArtCNNShader(
             name: "C4F16", quality: "Fast", variant: "Neutral",
-            scratchCount: 8,
+            scratchCount: 8, margin: 5,
             dispatches: [
-                Dispatch(function: "c4f16_0", textures: [.input, .scratch(0), .scratch(1), .scratch(2), .scratch(3)]),
-                Dispatch(function: "c4f16_1", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)]),
-                Dispatch(function: "c4f16_2", textures: [.scratch(4), .scratch(5), .scratch(6), .scratch(7), .scratch(0), .scratch(1), .scratch(2), .scratch(3)]),
-                Dispatch(function: "c4f16_3", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)]),
-                Dispatch(function: "c4f16_4", textures: [.input, .scratch(4), .scratch(5), .scratch(6), .scratch(7), .output]),
+                Dispatch(function: "c4f16_0", textures: [.input, .scratch(0), .scratch(1), .scratch(2), .scratch(3)], grid: .scratch(0)),
+                Dispatch(function: "c4f16_1", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)], grid: .scratch(0)),
+                Dispatch(function: "c4f16_2", textures: [.scratch(4), .scratch(5), .scratch(6), .scratch(7), .scratch(0), .scratch(1), .scratch(2), .scratch(3)], grid: .scratch(0)),
+                Dispatch(function: "c4f16_3", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)], grid: .scratch(0)),
+                Dispatch(function: "c4f16_4", textures: [.input, .scratch(4), .scratch(5), .scratch(6), .scratch(7), .output], grid: .scratch(0)),
             ]
         ),
         ArtCNNShader(
             name: "C4F16_DS", quality: "Fast", variant: "Denoise + Sharpen",
-            scratchCount: 8,
+            scratchCount: 8, margin: 5,
             dispatches: [
-                Dispatch(function: "c4f16_ds_0", textures: [.input, .scratch(0), .scratch(1), .scratch(2), .scratch(3)]),
-                Dispatch(function: "c4f16_ds_1", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)]),
-                Dispatch(function: "c4f16_ds_2", textures: [.scratch(4), .scratch(5), .scratch(6), .scratch(7), .scratch(0), .scratch(1), .scratch(2), .scratch(3)]),
-                Dispatch(function: "c4f16_ds_3", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)]),
-                Dispatch(function: "c4f16_ds_4", textures: [.input, .scratch(4), .scratch(5), .scratch(6), .scratch(7), .output]),
+                Dispatch(function: "c4f16_ds_0", textures: [.input, .scratch(0), .scratch(1), .scratch(2), .scratch(3)], grid: .scratch(0)),
+                Dispatch(function: "c4f16_ds_1", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)], grid: .scratch(0)),
+                Dispatch(function: "c4f16_ds_2", textures: [.scratch(4), .scratch(5), .scratch(6), .scratch(7), .scratch(0), .scratch(1), .scratch(2), .scratch(3)], grid: .scratch(0)),
+                Dispatch(function: "c4f16_ds_3", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)], grid: .scratch(0)),
+                Dispatch(function: "c4f16_ds_4", textures: [.input, .scratch(4), .scratch(5), .scratch(6), .scratch(7), .output], grid: .scratch(0)),
             ]
         ),
         ArtCNNShader(
             name: "C4F16_DN", quality: "Fast", variant: "Denoise + Soften",
-            scratchCount: 8,
+            scratchCount: 8, margin: 5,
             dispatches: [
-                Dispatch(function: "c4f16_dn_0", textures: [.input, .scratch(0), .scratch(1), .scratch(2), .scratch(3)]),
-                Dispatch(function: "c4f16_dn_1", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)]),
-                Dispatch(function: "c4f16_dn_2", textures: [.scratch(4), .scratch(5), .scratch(6), .scratch(7), .scratch(0), .scratch(1), .scratch(2), .scratch(3)]),
-                Dispatch(function: "c4f16_dn_3", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)]),
-                Dispatch(function: "c4f16_dn_4", textures: [.input, .scratch(4), .scratch(5), .scratch(6), .scratch(7), .output]),
+                Dispatch(function: "c4f16_dn_0", textures: [.input, .scratch(0), .scratch(1), .scratch(2), .scratch(3)], grid: .scratch(0)),
+                Dispatch(function: "c4f16_dn_1", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)], grid: .scratch(0)),
+                Dispatch(function: "c4f16_dn_2", textures: [.scratch(4), .scratch(5), .scratch(6), .scratch(7), .scratch(0), .scratch(1), .scratch(2), .scratch(3)], grid: .scratch(0)),
+                Dispatch(function: "c4f16_dn_3", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)], grid: .scratch(0)),
+                Dispatch(function: "c4f16_dn_4", textures: [.input, .scratch(4), .scratch(5), .scratch(6), .scratch(7), .output], grid: .scratch(0)),
             ]
         ),
         ArtCNNShader(
             name: "C4F32", quality: "HQ", variant: "Neutral",
-            scratchCount: 16,
+            scratchCount: 16, margin: 5,
             dispatches: [
-                Dispatch(function: "c4f32_0", textures: [.input, .scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)]),
-                Dispatch(function: "c4f32_1", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7), .scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15)]),
-                Dispatch(function: "c4f32_2", textures: [.scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15), .scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)]),
-                Dispatch(function: "c4f32_3", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7), .scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15)]),
-                Dispatch(function: "c4f32_4", textures: [.input, .scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15), .output]),
+                Dispatch(function: "c4f32_0", textures: [.input, .scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)], grid: .scratch(0)),
+                Dispatch(function: "c4f32_1", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7), .scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15)], grid: .scratch(0)),
+                Dispatch(function: "c4f32_2", textures: [.scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15), .scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)], grid: .scratch(0)),
+                Dispatch(function: "c4f32_3", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7), .scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15)], grid: .scratch(0)),
+                Dispatch(function: "c4f32_4", textures: [.input, .scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15), .output], grid: .scratch(0)),
             ]
         ),
         ArtCNNShader(
             name: "C4F32_DS", quality: "HQ", variant: "Denoise + Sharpen",
-            scratchCount: 16,
+            scratchCount: 16, margin: 5,
             dispatches: [
-                Dispatch(function: "c4f32_ds_0", textures: [.input, .scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)]),
-                Dispatch(function: "c4f32_ds_1", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7), .scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15)]),
-                Dispatch(function: "c4f32_ds_2", textures: [.scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15), .scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)]),
-                Dispatch(function: "c4f32_ds_3", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7), .scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15)]),
-                Dispatch(function: "c4f32_ds_4", textures: [.input, .scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15), .output]),
+                Dispatch(function: "c4f32_ds_0", textures: [.input, .scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)], grid: .scratch(0)),
+                Dispatch(function: "c4f32_ds_1", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7), .scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15)], grid: .scratch(0)),
+                Dispatch(function: "c4f32_ds_2", textures: [.scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15), .scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)], grid: .scratch(0)),
+                Dispatch(function: "c4f32_ds_3", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7), .scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15)], grid: .scratch(0)),
+                Dispatch(function: "c4f32_ds_4", textures: [.input, .scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15), .output], grid: .scratch(0)),
             ]
         ),
         ArtCNNShader(
             name: "C4F32_DN", quality: "HQ", variant: "Denoise + Soften",
-            scratchCount: 16,
+            scratchCount: 16, margin: 5,
             dispatches: [
-                Dispatch(function: "c4f32_dn_0", textures: [.input, .scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)]),
-                Dispatch(function: "c4f32_dn_1", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7), .scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15)]),
-                Dispatch(function: "c4f32_dn_2", textures: [.scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15), .scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)]),
-                Dispatch(function: "c4f32_dn_3", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7), .scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15)]),
-                Dispatch(function: "c4f32_dn_4", textures: [.input, .scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15), .output]),
+                Dispatch(function: "c4f32_dn_0", textures: [.input, .scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)], grid: .scratch(0)),
+                Dispatch(function: "c4f32_dn_1", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7), .scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15)], grid: .scratch(0)),
+                Dispatch(function: "c4f32_dn_2", textures: [.scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15), .scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7)], grid: .scratch(0)),
+                Dispatch(function: "c4f32_dn_3", textures: [.scratch(0), .scratch(1), .scratch(2), .scratch(3), .scratch(4), .scratch(5), .scratch(6), .scratch(7), .scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15)], grid: .scratch(0)),
+                Dispatch(function: "c4f32_dn_4", textures: [.input, .scratch(8), .scratch(9), .scratch(10), .scratch(11), .scratch(12), .scratch(13), .scratch(14), .scratch(15), .output], grid: .scratch(0)),
             ]
         ),
     ]

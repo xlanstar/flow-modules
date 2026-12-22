@@ -7,38 +7,40 @@
 using namespace metal;
 
 // Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x3, Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x3
-kernel void restore_cnn_vl_0(texture2d<half> MAIN [[texture(0)]],
-                             texture2d<half, access::write> conv2d_tf [[texture(1)]],
-                             texture2d<half, access::write> conv2d_tf1 [[texture(2)]],
-                             uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void restore_cnn_vl_0(constant shared::Band &band [[buffer(0)]],
+                                                                                        texture2d<half> MAIN [[texture(0)]],
+                                                                                        texture2d<half, access::write> conv2d_tf [[texture(1)]],
+                                                                                        texture2d<half, access::write> conv2d_tf1 [[texture(2)]],
+                                                                                        uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 7)) { return; }
     half4 r0 = half4(-0.046043985h, 0.055581126h, -0.08791638h, -0.13022089h);
     half4 r1 = half4(-0.0022791293h, -0.024132347h, -0.57621074h, 0.028573977h);
     half4 t;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(-1, -1));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(-1, -1));
     r0 += half3x4(0.1690102h, -0.2560719h, 0.39658326h, -0.3679659h, -0.27616683h, -0.35619372h, -0.3748396h, 0.08430813h, -0.29574734h, -0.31511316h, -0.09773105h, 0.13616018h) * t.rgb;
     r1 += half3x4(-0.15485518h, -0.29363206h, -0.22610365h, -0.14291525h, -0.45240572h, -0.18319772h, -0.12209436h, 0.15031648h, 0.09878383h, 0.06711082h, 0.25763842h, -0.084633484h) * t.rgb;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(-1, 0));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(-1, 0));
     r0 += half3x4(-0.1326393h, -0.259433h, 0.025070239h, 0.58914864h, -0.036478516h, 0.30723435h, 0.007458902h, 0.012962684h, 0.2493056h, 0.13007334h, -0.08448256h, -0.38414413h) * t.rgb;
     r1 += half3x4(-0.10204406h, 0.16167697h, 0.22371867h, -0.37947702h, -0.24476196h, -0.038824454h, 0.060157117h, 0.15764871h, -0.08072927h, -0.2210841h, -0.31835055h, 0.009979876h) * t.rgb;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(-1, 1));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(-1, 1));
     r0 += half3x4(-0.11539356h, 0.35253766h, 0.26143202h, 0.2760807h, -0.09371543h, -0.028165473h, -0.028452158h, -0.27050856h, 0.06718067h, -0.0056619495h, -0.17654495h, 0.17288211h) * t.rgb;
     r1 += half3x4(0.20506924h, 0.21132155h, -0.0922578h, -0.07430473h, 0.14529926h, 0.20549752h, 0.0077948375h, 0.13246094h, -0.32353187h, 0.21074104h, 0.092629515h, 0.17590871h) * t.rgb;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(0, -1));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(0, -1));
     r0 += half3x4(-0.16145481h, -0.3204927h, -0.54317135h, 0.11830119h, 0.49315026h, 0.12008072h, 0.50857407h, -0.30382085h, 0.25807253h, 0.020755528h, 0.29388228h, 0.106109895h) * t.rgb;
     r1 += half3x4(0.04125819h, -0.44050243h, 0.23729716h, 0.3218237h, 0.12943116h, -0.011674174h, 0.10390632h, 0.027775545h, -0.20308031h, -0.16904089h, -0.2121676h, -0.022515794h) * t.rgb;
-    const half4 MAIN_0 = MAIN.read(gid);
+    const half4 MAIN_0 = MAIN.read(band.pixel(gid));
     r0 += half3x4(-0.22728722h, 0.50484747h, -0.07904469h, 0.33114597h, 0.50306976h, -0.22760947h, 0.14773269h, 0.17628263h, 0.14788547h, -0.08223464h, -0.10880935h, -0.3151985h) * MAIN_0.rgb;
     r1 += half3x4(0.09664124h, 0.20127031h, 0.60345304h, 0.16697013h, 0.23093723h, -0.38116834h, 0.109695725h, 0.0007595324h, 0.4092646h, 0.009624758h, 0.11229678h, 0.25326383h) * MAIN_0.rgb;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(0, 1));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(0, 1));
     r0 += half3x4(0.3414351h, 0.057279214h, -0.14419858h, 0.09761111h, -0.11794496h, 0.021717256h, -0.22750235h, 0.13986664h, -0.38932344h, 0.28996095h, 0.3773904h, 0.13175532h) * t.rgb;
     r1 += half3x4(0.014879592h, 0.19204311h, 0.07102085h, -0.7312604h, 0.34860876h, 0.3429918h, -0.027331594h, 0.27636307h, 0.1342437h, 0.107820466h, -0.12645108h, 0.21081445h) * t.rgb;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(1, -1));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(1, -1));
     r0 += half3x4(0.1376552h, -0.19587159h, -0.35147396h, -0.097646296h, 0.1686707h, -0.14385861h, 0.031198h, 0.12383533h, -0.23089902h, 0.08707301h, 0.3362293h, -0.100579016h) * t.rgb;
     r1 += half3x4(-0.12687613h, -0.09247973h, -0.25973785h, 0.4350873h, -0.18987224h, 0.028678741h, -0.0903819h, -0.63974863h, 0.205591h, 0.11308998h, 0.18458389h, -0.4149041h) * t.rgb;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(1, 0));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(1, 0));
     r0 += half3x4(-0.056774966h, 0.047585852h, -0.36395878h, -0.20211312h, 0.4077735h, 0.12631284h, 0.39813092h, -0.033365678h, 0.2307249h, -0.09131807h, 0.20823865h, 0.31084216h) * t.rgb;
     r1 += half3x4(0.34691808h, -0.025498383h, 0.3428986h, 0.21663484h, 0.23404741h, -0.1725327h, -0.0036315925h, -0.13299675h, -0.1873967h, 0.031331502h, -0.08785591h, -0.0013278709h) * t.rgb;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(1, 1));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(1, 1));
     r0 += half3x4(-0.12456089h, 0.09755632h, 0.31490886h, -0.06579996h, -0.13386595h, 0.07564795h, -0.26605195h, -0.075180635h, -0.11182657h, 0.06757017h, -0.14351276h, -0.16828312h) * t.rgb;
     r1 += half3x4(-0.35846514h, 0.048703704h, -0.104165934h, 0.16529736h, -0.15378916h, 0.26030356h, -0.07134151h, 0.03692383h, -0.15807101h, -0.18885155h, 0.044707954h, -0.11444462h) * t.rgb;
     conv2d_tf.write(r0, gid);
@@ -46,12 +48,14 @@ kernel void restore_cnn_vl_0(texture2d<half> MAIN [[texture(0)]],
 }
 
 // Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16, Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
-kernel void restore_cnn_vl_1(texture2d<half> conv2d_tf [[texture(0)]],
-                             texture2d<half> conv2d_tf1 [[texture(1)]],
-                             texture2d<half, access::write> conv2d_1_tf [[texture(2)]],
-                             texture2d<half, access::write> conv2d_1_tf1 [[texture(3)]],
-                             texture2d<half, access::write> sum0 [[texture(4)]],
-                             uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void restore_cnn_vl_1(constant shared::Band &band [[buffer(0)]],
+                                                                                        texture2d<half> conv2d_tf [[texture(0)]],
+                                                                                        texture2d<half> conv2d_tf1 [[texture(1)]],
+                                                                                        texture2d<half, access::write> conv2d_1_tf [[texture(2)]],
+                                                                                        texture2d<half, access::write> conv2d_1_tf1 [[texture(3)]],
+                                                                                        texture2d<half, access::write> sum0 [[texture(4)]],
+                                                                                        uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 6)) { return; }
     half4 r0 = half4(0.018166734h, -0.11002478h, -0.05554318h, -0.0988193h);
     half4 r1 = half4(0.022609137h, -0.028548084h, 0.024431901h, 0.010504478h);
     half4 t;
@@ -156,11 +160,13 @@ kernel void restore_cnn_vl_1(texture2d<half> conv2d_tf [[texture(0)]],
 }
 
 // Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16, Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
-kernel void restore_cnn_vl_2(texture2d<half> conv2d_1_tf [[texture(0)]],
-                             texture2d<half> conv2d_1_tf1 [[texture(1)]],
-                             texture2d<half, access::write> conv2d_2_tf [[texture(2)]],
-                             texture2d<half, access::write> conv2d_2_tf1 [[texture(3)]],
-                             uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void restore_cnn_vl_2(constant shared::Band &band [[buffer(0)]],
+                                                                                        texture2d<half> conv2d_1_tf [[texture(0)]],
+                                                                                        texture2d<half> conv2d_1_tf1 [[texture(1)]],
+                                                                                        texture2d<half, access::write> conv2d_2_tf [[texture(2)]],
+                                                                                        texture2d<half, access::write> conv2d_2_tf1 [[texture(3)]],
+                                                                                        uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 5)) { return; }
     half4 r0 = half4(-0.022956269h, 0.029688787h, -0.070148066h, -0.07163476h);
     half4 r1 = half4(0.103826486h, 0.045373913h, 0.11565896h, -0.06568643h);
     half4 t;
@@ -259,12 +265,14 @@ kernel void restore_cnn_vl_2(texture2d<half> conv2d_1_tf [[texture(0)]],
 }
 
 // Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16, Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
-kernel void restore_cnn_vl_3(texture2d<half> conv2d_2_tf [[texture(0)]],
-                             texture2d<half> conv2d_2_tf1 [[texture(1)]],
-                             texture2d<half, access::write> conv2d_3_tf [[texture(2)]],
-                             texture2d<half, access::write> conv2d_3_tf1 [[texture(3)]],
-                             texture2d<half, access::read_write> sum0 [[texture(4)]],
-                             uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void restore_cnn_vl_3(constant shared::Band &band [[buffer(0)]],
+                                                                                        texture2d<half> conv2d_2_tf [[texture(0)]],
+                                                                                        texture2d<half> conv2d_2_tf1 [[texture(1)]],
+                                                                                        texture2d<half, access::write> conv2d_3_tf [[texture(2)]],
+                                                                                        texture2d<half, access::write> conv2d_3_tf1 [[texture(3)]],
+                                                                                        texture2d<half, access::read_write> sum0 [[texture(4)]],
+                                                                                        uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 4)) { return; }
     half4 r0 = half4(0.0001705175h, -0.031081453h, 0.010100773h, -0.027214011h);
     half4 r1 = half4(0.012053958h, -4.6962363e-05h, 0.0020099226h, -0.033494607h);
     half4 t;
@@ -373,11 +381,13 @@ kernel void restore_cnn_vl_3(texture2d<half> conv2d_2_tf [[texture(0)]],
 }
 
 // Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16, Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
-kernel void restore_cnn_vl_4(texture2d<half> conv2d_3_tf [[texture(0)]],
-                             texture2d<half> conv2d_3_tf1 [[texture(1)]],
-                             texture2d<half, access::write> conv2d_4_tf [[texture(2)]],
-                             texture2d<half, access::write> conv2d_4_tf1 [[texture(3)]],
-                             uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void restore_cnn_vl_4(constant shared::Band &band [[buffer(0)]],
+                                                                                        texture2d<half> conv2d_3_tf [[texture(0)]],
+                                                                                        texture2d<half> conv2d_3_tf1 [[texture(1)]],
+                                                                                        texture2d<half, access::write> conv2d_4_tf [[texture(2)]],
+                                                                                        texture2d<half, access::write> conv2d_4_tf1 [[texture(3)]],
+                                                                                        uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 3)) { return; }
     half4 r0 = half4(-0.034743138h, 0.012946433h, -0.082333155h, 0.07721756h);
     half4 r1 = half4(0.08895955h, -0.027667087h, 0.20500831h, 0.00037762933h);
     half4 t;
@@ -476,12 +486,14 @@ kernel void restore_cnn_vl_4(texture2d<half> conv2d_3_tf [[texture(0)]],
 }
 
 // Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16, Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
-kernel void restore_cnn_vl_5(texture2d<half> conv2d_4_tf [[texture(0)]],
-                             texture2d<half> conv2d_4_tf1 [[texture(1)]],
-                             texture2d<half, access::write> conv2d_5_tf [[texture(2)]],
-                             texture2d<half, access::write> conv2d_5_tf1 [[texture(3)]],
-                             texture2d<half, access::read_write> sum0 [[texture(4)]],
-                             uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void restore_cnn_vl_5(constant shared::Band &band [[buffer(0)]],
+                                                                                        texture2d<half> conv2d_4_tf [[texture(0)]],
+                                                                                        texture2d<half> conv2d_4_tf1 [[texture(1)]],
+                                                                                        texture2d<half, access::write> conv2d_5_tf [[texture(2)]],
+                                                                                        texture2d<half, access::write> conv2d_5_tf1 [[texture(3)]],
+                                                                                        texture2d<half, access::read_write> sum0 [[texture(4)]],
+                                                                                        uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 2)) { return; }
     half4 r0 = half4(-0.043347504h, -0.20504741h, -0.037821215h, -0.014486937h);
     half4 r1 = half4(-0.011865144h, 0.11717201h, -0.13823777h, -0.059450272h);
     half4 t;
@@ -590,11 +602,13 @@ kernel void restore_cnn_vl_5(texture2d<half> conv2d_4_tf [[texture(0)]],
 }
 
 // Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16, Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
-kernel void restore_cnn_vl_6(texture2d<half> conv2d_5_tf [[texture(0)]],
-                             texture2d<half> conv2d_5_tf1 [[texture(1)]],
-                             texture2d<half, access::write> conv2d_6_tf [[texture(2)]],
-                             texture2d<half, access::write> conv2d_6_tf1 [[texture(3)]],
-                             uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void restore_cnn_vl_6(constant shared::Band &band [[buffer(0)]],
+                                                                                        texture2d<half> conv2d_5_tf [[texture(0)]],
+                                                                                        texture2d<half> conv2d_5_tf1 [[texture(1)]],
+                                                                                        texture2d<half, access::write> conv2d_6_tf [[texture(2)]],
+                                                                                        texture2d<half, access::write> conv2d_6_tf1 [[texture(3)]],
+                                                                                        uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 1)) { return; }
     half4 r0 = half4(-0.02981662h, -0.26338395h, -0.011632586h, 0.15063232h);
     half4 r1 = half4(0.18765923h, -0.07697714h, 0.028134674h, -0.060966115h);
     half4 t;
@@ -693,12 +707,14 @@ kernel void restore_cnn_vl_6(texture2d<half> conv2d_5_tf [[texture(0)]],
 }
 
 // Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16, Anime4K-v4.0-Restore-CNN-(VL)-Conv-4x3x3x16
-kernel void restore_cnn_vl_7(texture2d<half> conv2d_6_tf [[texture(0)]],
-                             texture2d<half> conv2d_6_tf1 [[texture(1)]],
-                             texture2d<half> sum0 [[texture(2)]],
-                             texture2d<half> MAIN [[texture(3)]],
-                             texture2d<half, access::write> output [[texture(4)]],
-                             uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void restore_cnn_vl_7(constant shared::Band &band [[buffer(0)]],
+                                                                                        texture2d<half> conv2d_6_tf [[texture(0)]],
+                                                                                        texture2d<half> conv2d_6_tf1 [[texture(1)]],
+                                                                                        texture2d<half> sum0 [[texture(2)]],
+                                                                                        texture2d<half> MAIN [[texture(3)]],
+                                                                                        texture2d<half, access::write> output [[texture(4)]],
+                                                                                        uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 0)) { return; }
     half4 r0 = half4(-0.19233678h, 0.016725872h, -0.008011114h, -0.1977463h);
     half4 r1 = half4(0.26886886h, 0.05874665h, 0.10268232h, 0.05833081h);
     half4 t;
@@ -801,5 +817,5 @@ kernel void restore_cnn_vl_7(texture2d<half> conv2d_6_tf [[texture(0)]],
     s0 += half4x4(-0.018253656h, -0.04197674h, -0.040467236h, 0.0h, -0.04358929h, -0.028309818h, -0.025425073h, 0.0h, -0.008488672h, -0.001727991h, 0.00035808363h, 0.0h, -0.0011709273h, 0.0052514165h, 0.0059479307h, 0.0h) * max(-r0, 0.0h);
     s0 += half4x4(0.022878079h, 0.03392234h, 0.033057988h, 0.0h, -0.017554542h, -0.0141542535h, -0.014122613h, 0.0h, -0.048634093h, -0.05316463h, -0.047988772h, 0.0h, -0.058002178h, -0.040221967h, -0.034025013h, 0.0h) * max(r1, 0.0h);
     s0 += half4x4(-0.08333935h, -0.09818201h, -0.09476284h, 0.0h, -0.033692095h, -0.046259012h, -0.045797516h, 0.0h, -0.007577072h, 0.0022402718h, 0.0016200038h, 0.0h, 0.0029786075h, -0.020728534h, -0.018938033h, 0.0h) * max(-r1, 0.0h);
-    output.write(s0 + MAIN.read(gid), gid);
+    output.write(s0 + MAIN.read(band.pixel(gid)), band.pixel(gid));
 }

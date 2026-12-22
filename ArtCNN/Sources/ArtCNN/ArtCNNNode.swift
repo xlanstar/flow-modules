@@ -7,8 +7,10 @@ struct ArtCNNShader: Sendable {
     let name: String
     let quality: String
     let variant: String
-    /// Textures of `rgba16Float` and the input's size.
+    /// Textures of `rgba16Float`.
     let scratchCount: Int
+    /// `DispatchList`'s.
+    let margin: Int
     /// The last kernel writes four pixels a thread.
     let dispatches: [Dispatch]
 }
@@ -20,10 +22,10 @@ final class ArtCNNNode: Metal4ShaderNode {
     private let host: ModuleHost
     private let dispatches: DispatchList
 
-    init(shader: ArtCNNShader, host: ModuleHost) {
+    init(shader: ArtCNNShader, host: ModuleHost, bandCount: Int? = nil) {
         self.shader = shader
         self.host = host
-        dispatches = DispatchList(shader.dispatches)
+        dispatches = DispatchList(shader.dispatches, margin: shader.margin, bandCount: bandCount)
         descriptor = NodeDescriptor(id: host.componentID(shader.name), hook: .plane(.luma))
     }
 
@@ -38,7 +40,7 @@ final class ArtCNNNode: Metal4ShaderNode {
         guard max(output.width, output.height) <= 16384 else { throw ModuleError(.failed, "the picture is too large") }
         return NodeTextures(
             output: NodeSpec(size: output, pixelFormat: .r16Float, offset: input.offset),
-            scratch: Array(repeating: ScratchTexture(size: size, format: .rgba16Float), count: shader.scratchCount)
+            scratch: dispatches.scratch(Array(repeating: .rgba16Float, count: shader.scratchCount), for: size)
         )
     }
 
@@ -47,7 +49,6 @@ final class ArtCNNNode: Metal4ShaderNode {
     }
 
     func encode(_ encoder: any MTL4ComputeCommandEncoder, pass: Metal4NodePass) {
-        pass.storeUniform(pass.input.multiplier, at: 0)
         dispatches.encode(encoder, pass: pass)
     }
 }

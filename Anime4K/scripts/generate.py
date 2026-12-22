@@ -6,13 +6,15 @@
 Clamp_Highlights and AutoDownscalePre are written by hand. Fails on anything outside the patterns of v4.0.1's
 machine-written GLSL, so a new release cannot be ported wrongly in silence.
 
-mpv runs a CNN as one pass per saved texture. The same three rules turn every CNN into fewer and smaller dispatches:
+mpv runs a CNN as one pass per saved texture. The same rules turn every CNN into fewer and smaller dispatches:
 
 - Layer: consecutive passes that read the same texels become one kernel that writes several textures.
 - Sums: a last convolution of 1x1 over every layer keeps every layer's texture until the end. Instead, every second layer,
   counted from the last, adds its input's part (it reads those texels anyway) and its own to running sums, so a texture
   lives until the next layer only.
 - Output: the last layer writes the picture: the result plus MAIN, or for x2 the four pixels Depth-to-Space takes from it.
+- Bands: the kernels run on one band of the picture after another (`DispatchList`), so each computes the rows beyond the
+  band's that later layers read: `margin`, one for each of them.
 
 The arithmetic is half precision, twice as fast as float; scripts/make-goldens.py and the tests check what it costs.
 """
@@ -21,7 +23,7 @@ import re
 
 import anime4k
 import mpv_glsl
-from mpv_glsl import NUMBER, Pass, numbers
+from mpv_glsl import KERNEL, NUMBER, Pass, numbers
 
 SOURCES = anime4k.ROOT / "Sources/Anime4K"
 SHADERS = SOURCES / "Shaders"
@@ -143,11 +145,11 @@ def parse(path):
 class Kernel:
     """A kernel under construction. `textures`: its arguments in order, as (name, access, what Swift binds)."""
 
-    def __init__(self, function, description):
+    def __init__(self, function, description, margin):
         self.function = function
         self.description = description
         self.textures = []
-        self.lines = []
+        self.lines = [f"if (!band.place(gid, {margin})) {{ return; }}"]
 
     def bind(self, name, access, source):
         if all(bound[0] != name for bound in self.textures):
@@ -166,15 +168,16 @@ class Kernel:
                 self.add(f"{result} += half4x4({halves(weights)}) * {value};")
 
     def source(self):
-        indent = " " * (len(self.function) + 13)
+        name = f"{KERNEL} {self.function}"
+        indent = " " * (len(name) + 1)
         arguments = [f"texture2d<half{access}> {name} [[texture({n})]]" for n, (name, access, _) in enumerate(self.textures)]
-        signature = f",\n{indent}".join([*arguments, "uint2 gid [[thread_position_in_grid]]"])
+        signature = f",\n{indent}".join(["constant shared::Band &band [[buffer(0)]]", *arguments, "uint2 gid [[thread_position_in_grid]]"])
         body = "\n".join(f"    {line}" for line in self.lines)
-        return f"// {self.description}\nkernel void {self.function}({signature}) {{\n{body}\n}}\n"
+        return f"// {self.description}\n{name}({signature}) {{\n{body}\n}}\n"
 
-    def catalog(self, grid=""):
+    def catalog(self):
         textures = ", ".join(source for _, _, source in self.textures)
-        return f"                Dispatch(function: \"{self.function}\", textures: [{textures}]{grid}),"
+        return f"                Dispatch(function: \"{self.function}\", textures: [{textures}], grid: .scratch(0)),"
 
 
 def halves(values):
@@ -182,9 +185,10 @@ def halves(values):
 
 
 def sample(texture, offset):
+    place = "band.pixel(gid)" if texture == "MAIN" else "gid"
     if offset == (0, 0):
-        return f"{texture}.read(gid)"
-    return f"{texture}.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2({offset[0]}, {offset[1]}))"
+        return f"{texture}.read({place})"
+    return f"{texture}.sample(a4k::texel, float2({place}) + 0.5f, level(0), int2({offset[0]}, {offset[1]}))"
 
 
 def port(name, path):
@@ -203,7 +207,7 @@ def port(name, path):
     kernels = []
     for n, layer in enumerate(layers):
         is_last = layer is layers[-1]
-        kernel = Kernel(f"{name.lower()}_{n}", ", ".join(pass_.description for pass_ in layer))
+        kernel = Kernel(f"{name.lower()}_{n}", ", ".join(pass_.description for pass_ in layer), margin=len(layers) - 1 - n)
         kernels.append(kernel)
         inputs = list(dict.fromkeys(texture for texture, _ in layer[0].taps))
         for texture in inputs:
@@ -249,19 +253,18 @@ def port(name, path):
                 layer[0].unsupported("result")
             if depth_to_space:
                 channels = [results[texture] for texture in depth_to_space.channels]
-                kernel.add(f"a4k::write_x2(output, MAIN, gid, half4x4({', '.join(channels)}));")
+                kernel.add(f"a4k::write_x2(output, MAIN, band.pixel(gid), half4x4({', '.join(channels)}));")
             else:
-                kernel.add(f"output.write({results['MAIN']} + MAIN.read(gid), gid);")
+                kernel.add(f"output.write({results['MAIN']} + {sample('MAIN', (0, 0))}, band.pixel(gid));")
     if unread:
         sums[0].unsupported(f"read of {sorted(unread)}, which no layer saves")
     scratch = 2 * width + len(sums)
     entry = [
         "        Anime4KShader(",
         f"            name: \"{name}\", output: .{'doubled' if depth_to_space else 'input'},",
-        f"            scratch: Array(repeating: .rgba16Float, count: {scratch}),",
+        f"            scratch: Array(repeating: .rgba16Float, count: {scratch}), margin: {len(layers) - 1},",
         "            dispatches: [",
-        *[kernel.catalog() for kernel in kernels[:-1]],
-        kernels[-1].catalog("" if depth_to_space else ", grid: .output"),
+        *[kernel.catalog() for kernel in kernels],
         "            ]",
         "        ),",
     ]

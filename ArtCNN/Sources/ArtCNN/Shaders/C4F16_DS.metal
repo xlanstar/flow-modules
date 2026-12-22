@@ -6,179 +6,179 @@
 
 using namespace metal;
 
-[[gnu::noinline]] static void c4f16_ds_0_edges(texture2d<float> LUMA,
-                                               constant float &multiplier,
+[[gnu::noinline]] static void c4f16_ds_0_edges(constant shared::Band &band,
+                                               texture2d<float> LUMA,
                                                thread half4 &r0,
                                                thread half4 &r1,
                                                thread half4 &r2,
                                                thread half4 &r3,
                                                uint2 gid,
                                                uint2 last) {
-    const float2 position = float2(gid) + 0.5f;
+    const uint2 pixel = band.pixel(gid);
     half l;
-    if (gid.x == 0) {
+    if (pixel.x == 0) {
         r0 += half4(0.002687h, 0.0144h, -0.01059h, -0.0003157h);
         r1 += half4(0.01083h, 0.002327h, 0.00905h, 0.02983h);
         r2 += half4(-0.01482h, -0.00387h, -0.003864h, -0.03314h);
         r3 += half4(0.012314h, 0.008156h, 0.00953h, 0.02995h);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, -2)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, -2)).r);
         r0 = artcnn::add(r0, half4(0.04156h, -0.1292h, -0.01137h, -0.002872h), l);
         r1 = artcnn::add(r1, half4(-0.003197h, -0.02435h, -0.0008006h, 0.001837h), l);
         r2 = artcnn::add(r2, half4(-0.003399h, 0.0095h, -0.00889h, 0.01646h), l);
         r3 = artcnn::add(r3, half4(-0.002779h, 0.01352h, 0.0625h, -0.02098h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, -1)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, -1)).r);
         r0 = artcnn::add(r0, half4(0.12036h, 0.1825h, -0.05566h, -0.000778h), l);
         r1 = artcnn::add(r1, half4(-0.1533h, -0.11316h, 0.0445h, -0.03714h), l);
         r2 = artcnn::add(r2, half4(-0.1205h, -0.07495h, -0.568h, -0.7207h), l);
         r3 = artcnn::add(r3, half4(0.03894h, 0.2466h, 0.3267h, 0.1503h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 0)).r);
         r0 = artcnn::add(r0, half4(0.03848h, -0.291h, 0.278h, -0.00991h), l);
         r1 = artcnn::add(r1, half4(-0.347h, -0.253h, -0.05743h, -0.3486h), l);
         r2 = artcnn::add(r2, half4(-0.378h, 0.06775h, 1.271h, -0.504h), l);
         r3 = artcnn::add(r3, half4(0.12305h, 0.09515h, -0.333h, 0.802h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 1)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 1)).r);
         r0 = artcnn::add(r0, half4(0.01735h, 0.1697h, -0.0059h, 0.03357h), l);
         r1 = artcnn::add(r1, half4(-0.2122h, -0.647h, 0.07684h, -0.846h), l);
         r2 = artcnn::add(r2, half4(-0.3076h, -0.1362h, -0.799h, -0.0663h), l);
         r3 = artcnn::add(r3, half4(0.01741h, 0.5864h, 0.11896h, 0.04367h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 2)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 2)).r);
         r0 = artcnn::add(r0, half4(-0.02501h, 0.0381h, -0.02715h, 0.001722h), l);
         r1 = artcnn::add(r1, half4(0.005116h, -0.1365h, -0.00876h, 0.014275h), l);
         r2 = artcnn::add(r2, half4(0.07184h, -0.04h, 0.05188h, 0.00713h), l);
         r3 = artcnn::add(r3, half4(0.01355h, 0.02003h, 0.0937h, -0.02234h), l);
     }
-    if (gid.x == last.x) {
+    if (pixel.x == last.x) {
         r0 += half4(0.00267h, 0.01188h, -0.013885h, 0.003143h);
         r1 += half4(0.03482h, 0.001628h, 0.003967h, -0.002995h);
         r2 += half4(0.001742h, -0.0008874h, -0.0007296h, 0.009575h);
         r3 += half4(0.02048h, 0.005432h, 0.008804h, 1.66e-05h);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, -2)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, -2)).r);
         r0 = artcnn::add(r0, half4(0.05536h, -0.152h, 0.061h, -0.04523h), l);
         r1 = artcnn::add(r1, half4(-0.04895h, 0.05276h, 0.03915h, -0.00926h), l);
         r2 = artcnn::add(r2, half4(0.0382h, -0.05826h, -0.0723h, -0.1261h), l);
         r3 = artcnn::add(r3, half4(0.0504h, -0.004547h, -0.006527h, 0.03134h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, -1)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, -1)).r);
         r0 = artcnn::add(r0, half4(0.1849h, -0.01765h, 0.1164h, -0.1045h), l);
         r1 = artcnn::add(r1, half4(0.197h, -0.02306h, 0.001044h, 0.02267h), l);
         r2 = artcnn::add(r2, half4(0.02324h, 0.10126h, 0.07996h, 0.1721h), l);
         r3 = artcnn::add(r3, half4(0.1543h, -0.01982h, 0.10236h, -0.03976h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 0)).r);
         r0 = artcnn::add(r0, half4(-0.03592h, -0.0953h, -0.01025h, 0.03897h), l);
         r1 = artcnn::add(r1, half4(0.5327h, -0.136h, -0.1425h, 0.001679h), l);
         r2 = artcnn::add(r2, half4(-0.3179h, -0.5005h, -0.1833h, -0.0656h), l);
         r3 = artcnn::add(r3, half4(0.7827h, -0.1382h, 0.301h, 0.002823h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 1)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 1)).r);
         r0 = artcnn::add(r0, half4(0.03796h, 0.1512h, -0.0719h, 0.0572h), l);
         r1 = artcnn::add(r1, half4(0.4275h, 0.1538h, 0.05225h, 0.08405h), l);
         r2 = artcnn::add(r2, half4(0.159h, 0.1052h, 0.002232h, -0.1692h), l);
         r3 = artcnn::add(r3, half4(-0.05392h, 0.372h, 0.2023h, -0.01976h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 2)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 2)).r);
         r0 = artcnn::add(r0, half4(-0.009735h, 0.0793h, 0.014114h, 0.03998h), l);
         r1 = artcnn::add(r1, half4(0.0346h, -0.05927h, -0.01384h, -0.03043h), l);
         r2 = artcnn::add(r2, half4(0.02808h, -0.004894h, 0.0008383h, -0.01442h), l);
         r3 = artcnn::add(r3, half4(-0.00482h, 0.00757h, -0.1081h, 0.02296h), l);
     }
-    if (gid.y == 0) {
+    if (pixel.y == 0) {
         r0 += half4(0.0364h, 0.01723h, -0.003817h, -0.003689h);
         r1 += half4(-0.0004227h, 0.003315h, 0.003412h, -0.000397h);
         r2 += half4(-0.001733h, 0.00832h, 0.003605h, -0.003311h);
         r3 += half4(0.004818h, 0.01032h, -0.003067h, 0.0046h);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-2, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-2, 0)).r);
         r0 = artcnn::add(r0, half4(-0.0721h, 0.06396h, -0.005936h, -0.0254h), l);
         r1 = artcnn::add(r1, half4(-0.00665h, 0.03436h, 0.01866h, -0.0374h), l);
         r2 = artcnn::add(r2, half4(-0.0253h, -0.00762h, -0.1009h, 0.203h), l);
         r3 = artcnn::add(r3, half4(0.003868h, 0.05267h, 0.002834h, -0.09827h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-1, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-1, 0)).r);
         r0 = artcnn::add(r0, half4(-0.1774h, -0.2769h, 0.0911h, -0.0518h), l);
         r1 = artcnn::add(r1, half4(0.06757h, 0.0431h, 0.06274h, 0.01732h), l);
         r2 = artcnn::add(r2, half4(0.1392h, 0.007553h, -0.5576h, 0.808h), l);
         r3 = artcnn::add(r3, half4(-0.045h, -0.04556h, 0.3896h, -0.01895h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 0)).r);
         r0 = artcnn::add(r0, half4(1.012h, 0.03143h, 0.02127h, 0.0777h), l);
         r1 = artcnn::add(r1, half4(-0.07983h, -0.2668h, -0.0823h, 0.02469h), l);
         r2 = artcnn::add(r2, half4(-0.1876h, 0.06323h, 0.4475h, 0.10895h), l);
         r3 = artcnn::add(r3, half4(-0.0922h, 0.04865h, 0.0973h, 0.01436h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(1, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(1, 0)).r);
         r0 = artcnn::add(r0, half4(-0.2194h, -0.126h, 0.01633h, -0.008h), l);
         r1 = artcnn::add(r1, half4(-0.04044h, 0.12036h, 0.04474h, 0.011604h), l);
         r2 = artcnn::add(r2, half4(0.00867h, -0.10516h, 0.1855h, -0.01828h), l);
         r3 = artcnn::add(r3, half4(0.1708h, 0.0603h, -0.06836h, -0.004993h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(2, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(2, 0)).r);
         r0 = artcnn::add(r0, half4(0.00928h, 0.0956h, 0.02434h, -0.004715h), l);
         r1 = artcnn::add(r1, half4(-0.004208h, -0.01046h, 0.03h, -0.006607h), l);
         r2 = artcnn::add(r2, half4(-0.02289h, -0.013466h, 0.03714h, 0.05057h), l);
         r3 = artcnn::add(r3, half4(-0.03687h, -0.01819h, 0.03424h, 0.01253h), l);
     }
-    if (gid.y == last.y) {
+    if (pixel.y == last.y) {
         r0 += half4(0.00441h, 0.003502h, -0.005486h, 0.02484h);
         r1 += half4(-0.000452h, -0.01268h, 0.004883h, 0.004925h);
         r2 += half4(0.005146h, -0.0002515h, 0.00758h, 0.011826h);
         r3 += half4(0.0183h, 0.010155h, -0.001717h, -0.003998h);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-2, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-2, 0)).r);
         r0 = artcnn::add(r0, half4(0.0494h, 0.05164h, 0.002254h, -0.02394h), l);
         r1 = artcnn::add(r1, half4(0.004795h, 0.1503h, -0.00225h, 0.03006h), l);
         r2 = artcnn::add(r2, half4(-0.00892h, 0.01187h, -0.1761h, 0.212h), l);
         r3 = artcnn::add(r3, half4(-0.00516h, -0.03046h, 0.1522h, -0.0636h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-1, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-1, 0)).r);
         r0 = artcnn::add(r0, half4(-0.01453h, 0.2074h, 0.014786h, -0.1854h), l);
         r1 = artcnn::add(r1, half4(-0.166h, 0.4937h, 0.1873h, -0.291h), l);
         r2 = artcnn::add(r2, half4(0.1058h, -0.0763h, -0.4038h, -0.008835h), l);
         r3 = artcnn::add(r3, half4(0.010284h, -0.1448h, -0.04965h, -0.001498h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 0)).r);
         r0 = artcnn::add(r0, half4(-0.03925h, -0.2473h, 0.2961h, -1.143h), l);
         r1 = artcnn::add(r1, half4(-0.2507h, 0.6094h, 0.9336h, 0.06384h), l);
         r2 = artcnn::add(r2, half4(-0.7617h, 0.119h, 0.4111h, 0.015526h), l);
         r3 = artcnn::add(r3, half4(0.09674h, -0.6606h, 0.656h, -0.00746h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(1, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(1, 0)).r);
         r0 = artcnn::add(r0, half4(0.03622h, -0.004654h, 0.0578h, -0.1766h), l);
         r1 = artcnn::add(r1, half4(-0.2211h, 0.1727h, 0.1818h, 0.0941h), l);
         r2 = artcnn::add(r2, half4(-0.2258h, -0.014694h, 0.10114h, 0.05573h), l);
         r3 = artcnn::add(r3, half4(-0.111h, 0.02568h, 0.1901h, 0.05038h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(2, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(2, 0)).r);
         r0 = artcnn::add(r0, half4(-0.004635h, 0.13h, 0.05435h, 0.02174h), l);
         r1 = artcnn::add(r1, half4(0.02893h, 0.05438h, -0.01167h, -0.0324h), l);
         r2 = artcnn::add(r2, half4(0.02092h, 0.00382h, 0.05008h, -0.01997h), l);
         r3 = artcnn::add(r3, half4(-0.0854h, -0.0264h, -0.0497h, 0.02081h), l);
     }
-    if (gid.x == 0 && gid.y == 0) {
+    if (pixel.x == 0 && pixel.y == 0) {
         r0 += half4(-0.01697h, -0.01857h, 0.00867h, 0.003233h);
         r1 += half4(-0.0002176h, -0.001491h, -0.007458h, -0.00171h);
         r2 += half4(0.004166h, 0.003735h, -0.0002656h, 0.006756h);
         r3 += half4(0.00179h, -0.00363h, -0.01811h, -0.006744h);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 0)).r);
         r0 = artcnn::add(r0, half4(-0.2764h, 0.1282h, -0.03102h, -0.02376h), l);
         r1 = artcnn::add(r1, half4(0.0735h, 0.04108h, 0.07367h, 0.02124h), l);
         r2 = artcnn::add(r2, half4(-0.002548h, -0.03766h, -0.378h, 0.0811h), l);
         r3 = artcnn::add(r3, half4(-0.01335h, 0.02986h, 0.12256h, -0.05347h), l);
     }
-    if (gid.x == last.x && gid.y == 0) {
+    if (pixel.x == last.x && pixel.y == 0) {
         r0 += half4(-0.02702h, -0.000689h, 0.002821h, 0.001385h);
         r1 += half4(-0.006832h, -0.005184h, -0.0007725h, -0.001404h);
         r2 += half4(-0.000729h, -0.00167h, -0.01079h, 0.01121h);
         r3 += half4(0.0003097h, 0.001719h, 0.01128h, 0.001856h);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 0)).r);
         r0 = artcnn::add(r0, half4(0.1106h, 0.003757h, 0.0729h, -0.08636h), l);
         r1 = artcnn::add(r1, half4(-0.05142h, 0.1531h, 0.03287h, -0.01255h), l);
         r2 = artcnn::add(r2, half4(0.0183h, -0.0639h, 0.02676h, -0.02075h), l);
         r3 = artcnn::add(r3, half4(0.01627h, -0.0403h, 0.01152h, 0.0354h), l);
     }
-    if (gid.x == 0 && gid.y == last.y) {
+    if (pixel.x == 0 && pixel.y == last.y) {
         r0 += half4(0.003334h, -0.003437h, -2.116e-05h, -0.00833h);
         r1 += half4(-0.001232h, 0.007717h, -0.00264h, -0.003038h);
         r2 += half4(0.006035h, 0.003479h, 0.005913h, 0.0002251h);
         r3 += half4(-0.00807h, -0.00499h, 0.00831h, -0.0001033h);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 0)).r);
         r0 = artcnn::add(r0, half4(0.002802h, 0.01458h, -0.0892h, 0.0627h), l);
         r1 = artcnn::add(r1, half4(0.04413h, -0.0674h, -0.04965h, 0.2255h), l);
         r2 = artcnn::add(r2, half4(0.1295h, -0.1245h, -0.1995h, 0.0259h), l);
         r3 = artcnn::add(r3, half4(0.006577h, 0.0677h, 0.00562h, -0.03656h), l);
     }
-    if (gid.x == last.x && gid.y == last.y) {
+    if (pixel.x == last.x && pixel.y == last.y) {
         r0 += half4(0.005764h, -0.001412h, 0.009544h, -0.010826h);
         r1 += half4(-0.0073h, 0.00739h, 0.005764h, 0.003725h);
         r2 += half4(-0.003134h, -0.0087h, 0.00591h, -0.00776h);
         r3 += half4(-0.00468h, -0.006794h, -0.005344h, -0.00516h);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 0)).r);
         r0 = artcnn::add(r0, half4(-0.1191h, 0.1542h, 0.02762h, 0.061h), l);
         r1 = artcnn::add(r1, half4(-0.01175h, -0.06165h, -0.04343h, -0.02414h), l);
         r2 = artcnn::add(r2, half4(0.0991h, -0.05142h, -0.0526h, 0.0225h), l);
@@ -187,147 +187,148 @@ using namespace metal;
 }
 
 // ArtCNN C4F16 DS (Conv2D), ArtCNN C4F16 DS (Conv2D-1-ReLU)
-kernel void c4f16_ds_0(texture2d<float> LUMA [[texture(0)]],
-                       texture2d<half, access::write> conv2d_1_0 [[texture(1)]],
-                       texture2d<half, access::write> conv2d_1_1 [[texture(2)]],
-                       texture2d<half, access::write> conv2d_1_2 [[texture(3)]],
-                       texture2d<half, access::write> conv2d_1_3 [[texture(4)]],
-                       constant float &multiplier [[buffer(0)]],
-                       uint2 gid [[thread_position_in_grid]]) {
-    const float2 position = float2(gid) + 0.5f;
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void c4f16_ds_0(constant shared::Band &band [[buffer(0)]],
+                                                                                  texture2d<float> LUMA [[texture(0)]],
+                                                                                  texture2d<half, access::write> conv2d_1_0 [[texture(1)]],
+                                                                                  texture2d<half, access::write> conv2d_1_1 [[texture(2)]],
+                                                                                  texture2d<half, access::write> conv2d_1_2 [[texture(3)]],
+                                                                                  texture2d<half, access::write> conv2d_1_3 [[texture(4)]],
+                                                                                  uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 5)) { return; }
+    const uint2 pixel = band.pixel(gid);
     half4 r0 = half4(0.01865h, 0.001218h, 0.1229h, -0.00922h);
     half4 r1 = half4(0.015564h, -0.00451h, -0.00869h, -0.02298h);
     half4 r2 = half4(-0.001703h, 0.02238h, 0.000587h, 0.01327h);
     half4 r3 = half4(-0.01688h, -0.02635h, 0.00313h, -0.02121h);
     half l;
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-2, -2)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-2, -2)).r);
     r0 = artcnn::add(r0, half4(0.004585h, -0.02385h, -0.0088h, -0.00368h), l);
     r1 = artcnn::add(r1, half4(-0.00794h, 0.05984h, 0.00603h, -0.010925h), l);
     r2 = artcnn::add(r2, half4(-0.01132h, 0.00507h, -0.003502h, 0.0721h), l);
     r3 = artcnn::add(r3, half4(-0.002705h, 0.01947h, -0.0456h, -0.02563h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-1, -2)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-1, -2)).r);
     r0 = artcnn::add(r0, half4(0.0881h, -0.2192h, -0.07135h, -0.02669h), l);
     r1 = artcnn::add(r1, half4(-0.002392h, -0.04858h, -0.006413h, -0.00569h), l);
     r2 = artcnn::add(r2, half4(0.0357h, -0.01318h, -0.01656h, 0.251h), l);
     r3 = artcnn::add(r3, half4(0.01551h, -0.02689h, 0.08014h, 0.0172h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, -2)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, -2)).r);
     r0 = artcnn::add(r0, half4(-0.00809h, 0.3418h, -0.02693h, 0.0658h), l);
     r1 = artcnn::add(r1, half4(0.01654h, -0.0314h, -0.0375h, 0.0381h), l);
     r2 = artcnn::add(r2, half4(-0.01486h, 0.00382h, 0.1165h, -0.02664h), l);
     r3 = artcnn::add(r3, half4(-0.0676h, -0.0137h, -0.01451h, -0.001076h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(1, -2)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(1, -2)).r);
     r0 = artcnn::add(r0, half4(0.1068h, -0.1152h, 0.05084h, -0.0543h), l);
     r1 = artcnn::add(r1, half4(-0.01714h, 0.01136h, 0.05225h, -0.01259h), l);
     r2 = artcnn::add(r2, half4(0.01653h, -0.004982h, -0.1227h, -0.4104h), l);
     r3 = artcnn::add(r3, half4(0.05988h, 0.0516h, -0.1176h, -0.004936h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(2, -2)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(2, -2)).r);
     r0 = artcnn::add(r0, half4(-0.00462h, -0.03278h, -0.010345h, 5.3e-06h), l);
     r1 = artcnn::add(r1, half4(0.006h, 0.00804h, -0.001728h, 0.002707h), l);
     r2 = artcnn::add(r2, half4(-0.01935h, 0.01648h, 0.01683h, 0.02945h), l);
     r3 = artcnn::add(r3, half4(-0.002832h, -0.02391h, 0.0904h, 0.01164h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-2, -1)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-2, -1)).r);
     r0 = artcnn::add(r0, half4(0.01706h, 0.3433h, -0.0271h, -0.03217h), l);
     r1 = artcnn::add(r1, half4(0.007053h, 0.1318h, 0.0237h, 0.0436h), l);
     r2 = artcnn::add(r2, half4(0.01281h, -0.02403h, -0.1732h, -0.2214h), l);
     r3 = artcnn::add(r3, half4(0.02979h, 0.01427h, -0.009346h, -0.11255h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-1, -1)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-1, -1)).r);
     r0 = artcnn::add(r0, half4(0.05417h, -0.8013h, 0.04114h, -0.0409h), l);
     r1 = artcnn::add(r1, half4(0.01645h, -0.2355h, 0.0779h, -0.04028h), l);
     r2 = artcnn::add(r2, half4(-0.0837h, -0.0254h, -0.9424h, 0.2096h), l);
     r3 = artcnn::add(r3, half4(0.0904h, -0.0007424h, 0.9165h, 0.1691h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, -1)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, -1)).r);
     r0 = artcnn::add(r0, half4(-0.7397h, 1.021h, 0.1625h, 0.1469h), l);
     r1 = artcnn::add(r1, half4(-0.02156h, 0.0688h, -0.1197h, 0.02432h), l);
     r2 = artcnn::add(r2, half4(-0.10223h, 0.0978h, 0.7007h, 1.322h), l);
     r3 = artcnn::add(r3, half4(-0.1843h, 0.10565h, 0.0976h, -0.2128h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(1, -1)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(1, -1)).r);
     r0 = artcnn::add(r0, half4(0.05002h, -0.6245h, -0.01058h, -0.07025h), l);
     r1 = artcnn::add(r1, half4(-0.07434h, 0.01391h, 0.0662h, -0.00945h), l);
     r2 = artcnn::add(r2, half4(0.0549h, -0.1466h, 0.3687h, -0.0735h), l);
     r3 = artcnn::add(r3, half4(0.1478h, -0.03748h, -0.4763h, 0.0437h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(2, -1)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(2, -1)).r);
     r0 = artcnn::add(r0, half4(0.0372h, 0.2467h, 0.01701h, -0.00441h), l);
     r1 = artcnn::add(r1, half4(0.01733h, -0.03436h, 0.01855h, -0.00977h), l);
     r2 = artcnn::add(r2, half4(0.006954h, 0.04453h, 0.0709h, 0.02716h), l);
     r3 = artcnn::add(r3, half4(-0.0928h, 0.04102h, -0.0303h, 0.01843h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-2, 0)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-2, 0)).r);
     r0 = artcnn::add(r0, half4(0.01424h, -0.2922h, 0.08856h, 0.0733h), l);
     r1 = artcnn::add(r1, half4(-0.0231h, -0.1978h, -0.04498h, 0.0811h), l);
     r2 = artcnn::add(r2, half4(0.004456h, 0.01788h, 0.5645h, -0.3306h), l);
     r3 = artcnn::add(r3, half4(-0.02205h, -0.02936h, -0.0944h, 0.261h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-1, 0)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-1, 0)).r);
     r0 = artcnn::add(r0, half4(0.01912h, 0.4639h, 0.01361h, 0.2333h), l);
     r1 = artcnn::add(r1, half4(0.2384h, -1.2h, -0.2002h, -0.2852h), l);
     r2 = artcnn::add(r2, half4(-0.4114h, -0.03455h, 1.626h, -1.574h), l);
     r3 = artcnn::add(r3, half4(-0.02763h, 0.4814h, -0.1943h, 1.887h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 0)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 0)).r);
     r0 = artcnn::add(r0, half4(0.0784h, -0.629h, -0.779h, 1.789h), l);
     r1 = artcnn::add(r1, half4(0.3845h, -0.11035h, -1.967h, 0.283h), l);
     r2 = artcnn::add(r2, half4(2.215h, 1.331h, -1.446h, 0.2542h), l);
     r3 = artcnn::add(r3, half4(-1.909h, 0.681h, -1.698h, -1.862h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(1, 0)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(1, 0)).r);
     r0 = artcnn::add(r0, half4(0.04257h, 0.5396h, 0.03387h, 0.2598h), l);
     r1 = artcnn::add(r1, half4(0.03458h, -0.045h, -0.2832h, -0.0454h), l);
     r2 = artcnn::add(r2, half4(0.1273h, -1.202h, -0.5635h, 0.114h), l);
     r3 = artcnn::add(r3, half4(1.861h, -0.07294h, 0.4812h, -0.1481h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(2, 0)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(2, 0)).r);
     r0 = artcnn::add(r0, half4(0.003283h, -0.3562h, -0.02968h, 0.00109h), l);
     r1 = artcnn::add(r1, half4(0.01138h, 0.003336h, -0.04337h, 0.01033h), l);
     r2 = artcnn::add(r2, half4(-0.02483h, -0.0963h, -0.1887h, 0.03568h), l);
     r3 = artcnn::add(r3, half4(0.2045h, -0.01988h, 0.09625h, -0.02098h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-2, 1)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-2, 1)).r);
     r0 = artcnn::add(r0, half4(-0.002262h, -0.03998h, -0.03406h, -0.03592h), l);
     r1 = artcnn::add(r1, half4(-0.002123h, -0.00969h, 0.04572h, -0.3232h), l);
     r2 = artcnn::add(r2, half4(-0.04752h, 0.001928h, -0.2827h, 0.5264h), l);
     r3 = artcnn::add(r3, half4(0.01236h, 0.04886h, 0.0853h, -0.10144h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-1, 1)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-1, 1)).r);
     r0 = artcnn::add(r0, half4(-0.01354h, 0.4165h, 0.1925h, -0.1998h), l);
     r1 = artcnn::add(r1, half4(0.1016h, -0.005737h, 0.2466h, -1.317h), l);
     r2 = artcnn::add(r2, half4(-0.4458h, -0.08777h, -1.115h, -0.2091h), l);
     r3 = artcnn::add(r3, half4(0.0681h, 0.474h, -0.516h, 0.2092h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 1)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 1)).r);
     r0 = artcnn::add(r0, half4(0.09247h, -0.4624h, 0.2347h, -1.879h), l);
     r1 = artcnn::add(r1, half4(-0.4443h, 1.371h, 1.962h, 1.399h), l);
     r2 = artcnn::add(r2, half4(-0.9976h, 0.1769h, 1.166h, -0.0758h), l);
     r3 = artcnn::add(r3, half4(-0.2505h, -2.137h, 0.6245h, -0.2245h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(1, 1)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(1, 1)).r);
     r0 = artcnn::add(r0, half4(-0.01862h, 0.05377h, 0.0329h, -0.2493h), l);
     r1 = artcnn::add(r1, half4(-0.1197h, 0.1979h, 0.1947h, 0.1923h), l);
     r2 = artcnn::add(r2, half4(-0.264h, -0.0977h, 0.0628h, 0.1599h), l);
     r3 = artcnn::add(r3, half4(0.2025h, 0.3608h, 0.814h, 0.0545h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(2, 1)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(2, 1)).r);
     r0 = artcnn::add(r0, half4(-0.01866h, 0.1741h, 0.007362h, -0.003386h), l);
     r1 = artcnn::add(r1, half4(-0.0758h, 0.05444h, 0.02711h, 0.02498h), l);
     r2 = artcnn::add(r2, half4(-0.001895h, 0.0588h, 0.1567h, -0.09576h), l);
     r3 = artcnn::add(r3, half4(-0.1323h, -0.01475h, -0.0666h, 0.02924h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-2, 2)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-2, 2)).r);
     r0 = artcnn::add(r0, half4(0.002148h, 0.00704h, -0.01011h, -0.006737h), l);
     r1 = artcnn::add(r1, half4(0.01538h, 0.0079h, -0.04242h, 0.1655h), l);
     r2 = artcnn::add(r2, half4(0.04404h, -0.003273h, -0.002151h, 0.01897h), l);
     r3 = artcnn::add(r3, half4(-0.005535h, -0.04153h, 0.0717h, -0.013054h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-1, 2)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-1, 2)).r);
     r0 = artcnn::add(r0, half4(0.03056h, 0.1396h, 0.0147h, 0.05835h), l);
     r1 = artcnn::add(r1, half4(-0.0004244h, -0.06323h, -0.04477h, -0.195h), l);
     r2 = artcnn::add(r2, half4(0.08636h, -0.02393h, 0.05728h, -0.00869h), l);
     r3 = artcnn::add(r3, half4(0.02672h, 0.05698h, 0.03534h, 0.01746h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 2)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 2)).r);
     r0 = artcnn::add(r0, half4(-0.05478h, -0.25h, -0.013245h, -0.1244h), l);
     r1 = artcnn::add(r1, half4(-0.0944h, 0.27h, 0.1653h, 0.09393h), l);
     r2 = artcnn::add(r2, half4(-0.1798h, 0.00817h, -0.07965h, -0.005356h), l);
     r3 = artcnn::add(r3, half4(-0.007744h, 0.107h, 0.1277h, -0.002077h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(1, 2)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(1, 2)).r);
     r0 = artcnn::add(r0, half4(0.0357h, 0.137h, -0.01872h, 0.0833h), l);
     r1 = artcnn::add(r1, half4(0.06604h, -0.1776h, -0.08575h, -0.0658h), l);
     r2 = artcnn::add(r2, half4(-0.03433h, -0.007362h, 0.07367h, 0.007484h), l);
     r3 = artcnn::add(r3, half4(-0.01146h, -0.1117h, -0.1669h, 0.02335h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(2, 2)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(2, 2)).r);
     r0 = artcnn::add(r0, half4(0.003452h, -0.03702h, 0.02489h, 0.01758h), l);
     r1 = artcnn::add(r1, half4(0.02437h, -0.04028h, -0.008194h, -0.0317h), l);
     r2 = artcnn::add(r2, half4(0.05396h, 0.01159h, -0.04495h, -0.006035h), l);
     r3 = artcnn::add(r3, half4(-0.003376h, 0.04617h, -0.08746h, -0.01027h), l);
     const uint2 last = uint2(LUMA.get_width(), LUMA.get_height()) - 1;
-    if (any(gid == 0) || any(gid == last)) {
-        c4f16_ds_0_edges(LUMA, multiplier, r0, r1, r2, r3, gid, last);
+    if (any(pixel == 0) || any(pixel == last)) {
+        c4f16_ds_0_edges(band, LUMA, r0, r1, r2, r3, gid, last);
     }
     conv2d_1_0.write(max(r0, 0.0h), gid);
     conv2d_1_1.write(max(r1, 0.0h), gid);
@@ -336,15 +337,17 @@ kernel void c4f16_ds_0(texture2d<float> LUMA [[texture(0)]],
 }
 
 // ArtCNN C4F16 DS (Conv2D-2-ReLU)
-kernel void c4f16_ds_1(texture2d<half> conv2d_1_0 [[texture(0)]],
-                       texture2d<half> conv2d_1_1 [[texture(1)]],
-                       texture2d<half> conv2d_1_2 [[texture(2)]],
-                       texture2d<half> conv2d_1_3 [[texture(3)]],
-                       texture2d<half, access::write> conv2d_2_0 [[texture(4)]],
-                       texture2d<half, access::write> conv2d_2_1 [[texture(5)]],
-                       texture2d<half, access::write> conv2d_2_2 [[texture(6)]],
-                       texture2d<half, access::write> conv2d_2_3 [[texture(7)]],
-                       uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void c4f16_ds_1(constant shared::Band &band [[buffer(0)]],
+                                                                                  texture2d<half> conv2d_1_0 [[texture(0)]],
+                                                                                  texture2d<half> conv2d_1_1 [[texture(1)]],
+                                                                                  texture2d<half> conv2d_1_2 [[texture(2)]],
+                                                                                  texture2d<half> conv2d_1_3 [[texture(3)]],
+                                                                                  texture2d<half, access::write> conv2d_2_0 [[texture(4)]],
+                                                                                  texture2d<half, access::write> conv2d_2_1 [[texture(5)]],
+                                                                                  texture2d<half, access::write> conv2d_2_2 [[texture(6)]],
+                                                                                  texture2d<half, access::write> conv2d_2_3 [[texture(7)]],
+                                                                                  uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 4)) { return; }
     const float2 position = float2(gid) + 0.5f;
     half4 r0 = half4(0.04428h, -0.003769h, 0.014565h, 0.002878h);
     half4 r1 = half4(-0.001366h, 0.001082h, -0.01643h, 0.02696h);
@@ -538,15 +541,17 @@ kernel void c4f16_ds_1(texture2d<half> conv2d_1_0 [[texture(0)]],
 }
 
 // ArtCNN C4F16 DS (Conv2D-3-ReLU)
-kernel void c4f16_ds_2(texture2d<half> conv2d_2_0 [[texture(0)]],
-                       texture2d<half> conv2d_2_1 [[texture(1)]],
-                       texture2d<half> conv2d_2_2 [[texture(2)]],
-                       texture2d<half> conv2d_2_3 [[texture(3)]],
-                       texture2d<half, access::write> conv2d_3_0 [[texture(4)]],
-                       texture2d<half, access::write> conv2d_3_1 [[texture(5)]],
-                       texture2d<half, access::write> conv2d_3_2 [[texture(6)]],
-                       texture2d<half, access::write> conv2d_3_3 [[texture(7)]],
-                       uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void c4f16_ds_2(constant shared::Band &band [[buffer(0)]],
+                                                                                  texture2d<half> conv2d_2_0 [[texture(0)]],
+                                                                                  texture2d<half> conv2d_2_1 [[texture(1)]],
+                                                                                  texture2d<half> conv2d_2_2 [[texture(2)]],
+                                                                                  texture2d<half> conv2d_2_3 [[texture(3)]],
+                                                                                  texture2d<half, access::write> conv2d_3_0 [[texture(4)]],
+                                                                                  texture2d<half, access::write> conv2d_3_1 [[texture(5)]],
+                                                                                  texture2d<half, access::write> conv2d_3_2 [[texture(6)]],
+                                                                                  texture2d<half, access::write> conv2d_3_3 [[texture(7)]],
+                                                                                  uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 3)) { return; }
     const float2 position = float2(gid) + 0.5f;
     half4 r0 = half4(0.02777h, 0.003876h, 0.006012h, 0.0006h);
     half4 r1 = half4(-0.001735h, 0.000995h, 0.01091h, 0.0391h);
@@ -740,15 +745,17 @@ kernel void c4f16_ds_2(texture2d<half> conv2d_2_0 [[texture(0)]],
 }
 
 // ArtCNN C4F16 DS (Conv2D-4-ReLU)
-kernel void c4f16_ds_3(texture2d<half> conv2d_3_0 [[texture(0)]],
-                       texture2d<half> conv2d_3_1 [[texture(1)]],
-                       texture2d<half> conv2d_3_2 [[texture(2)]],
-                       texture2d<half> conv2d_3_3 [[texture(3)]],
-                       texture2d<half, access::write> conv2d_4_0 [[texture(4)]],
-                       texture2d<half, access::write> conv2d_4_1 [[texture(5)]],
-                       texture2d<half, access::write> conv2d_4_2 [[texture(6)]],
-                       texture2d<half, access::write> conv2d_4_3 [[texture(7)]],
-                       uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void c4f16_ds_3(constant shared::Band &band [[buffer(0)]],
+                                                                                  texture2d<half> conv2d_3_0 [[texture(0)]],
+                                                                                  texture2d<half> conv2d_3_1 [[texture(1)]],
+                                                                                  texture2d<half> conv2d_3_2 [[texture(2)]],
+                                                                                  texture2d<half> conv2d_3_3 [[texture(3)]],
+                                                                                  texture2d<half, access::write> conv2d_4_0 [[texture(4)]],
+                                                                                  texture2d<half, access::write> conv2d_4_1 [[texture(5)]],
+                                                                                  texture2d<half, access::write> conv2d_4_2 [[texture(6)]],
+                                                                                  texture2d<half, access::write> conv2d_4_3 [[texture(7)]],
+                                                                                  uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 2)) { return; }
     const float2 position = float2(gid) + 0.5f;
     half4 r0 = half4(-0.00842h, -0.00609h, 0.01537h, -0.01776h);
     half4 r1 = half4(-0.002806h, -0.001529h, 0.002048h, -0.002066h);
@@ -941,29 +948,30 @@ kernel void c4f16_ds_3(texture2d<half> conv2d_3_0 [[texture(0)]],
     conv2d_4_3.write(max(r3, 0.0h), gid);
 }
 
-[[gnu::noinline]] static void c4f16_ds_4_edges(texture2d<float> LUMA,
+[[gnu::noinline]] static void c4f16_ds_4_edges(constant shared::Band &band,
+                                               texture2d<float> LUMA,
                                                texture2d<half> conv2d_4_0,
                                                texture2d<half> conv2d_4_1,
                                                texture2d<half> conv2d_4_2,
                                                texture2d<half> conv2d_4_3,
-                                               constant float &multiplier,
                                                thread half4 &r0,
                                                uint2 gid,
                                                uint2 last) {
+    const uint2 pixel = band.pixel(gid);
     const float2 position = float2(gid) + 0.5f;
     half l;
     half4 t;
-    if (gid.x == 0) {
+    if (pixel.x == 0) {
         r0 += half4(0.0002882h, 0.0004125h, 0.0004072h, 0.0002937h);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, -2)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, -2)).r);
         r0 = artcnn::add(r0, half4(-0.005188h, -0.01288h, -0.009926h, -0.004383h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, -1)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, -1)).r);
         r0 = artcnn::add(r0, half4(0.0587h, 0.0762h, 0.004265h, -0.004078h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 0)).r);
         r0 = artcnn::add(r0, half4(0.273h, 0.087h, 0.2423h, 0.1631h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 1)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 1)).r);
         r0 = artcnn::add(r0, half4(0.02873h, 0.04095h, 0.11365h, 0.039h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 2)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 2)).r);
         r0 = artcnn::add(r0, half4(0.006653h, 0.001778h, 0.00821h, 5.68e-05h), l);
         t = conv2d_4_0.sample(artcnn::texel, position, level(0), int2(0, -2));
         r0 = artcnn::add(r0, half4x4(0.03635h, 0.00852h, -0.06396h, 0.006443h, -0.001972h, 0.02695h, 0.01695h, 0.0145h, 0.003885h, -0.001433h, 9.596e-05h, -0.002197h, 0.0002182h, -0.001303h, -0.002298h, 0.0004358h), t);
@@ -1006,17 +1014,17 @@ kernel void c4f16_ds_3(texture2d<half> conv2d_3_0 [[texture(0)]],
         t = conv2d_4_3.sample(artcnn::texel, position, level(0), int2(0, 2));
         r0 = artcnn::add(r0, half4x4(0.01158h, 0.00817h, 0.0237h, 0.007008h, -0.002462h, -0.009026h, -0.00978h, -0.00942h, -7.015e-05h, 0.005867h, 0.003012h, 0.009224h, -0.00561h, -0.0001261h, -0.01158h, 0.00248h), t);
     }
-    if (gid.x == last.x) {
+    if (pixel.x == last.x) {
         r0 += half4(0.002226h, 0.002436h, 0.002228h, 0.002426h);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, -2)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, -2)).r);
         r0 = artcnn::add(r0, half4(-0.05243h, -0.0293h, -0.03195h, -0.0243h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, -1)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, -1)).r);
         r0 = artcnn::add(r0, half4(-0.141h, -0.1346h, -0.12335h, -0.1293h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 0)).r);
         r0 = artcnn::add(r0, half4(-0.08716h, 0.03452h, -0.1079h, 0.0003176h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 1)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 1)).r);
         r0 = artcnn::add(r0, half4(-0.1354h, -0.131h, -0.1231h, -0.1193h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 2)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 2)).r);
         r0 = artcnn::add(r0, half4(-0.03354h, -0.03168h, -0.05322h, -0.0353h), l);
         t = conv2d_4_0.sample(artcnn::texel, position, level(0), int2(0, -2));
         r0 = artcnn::add(r0, half4x4(0.07715h, -0.000507h, 0.03818h, 0.01557h, -0.0010195h, 0.0004265h, 0.003468h, -0.001581h, -0.00587h, -0.00274h, -0.005806h, -0.003517h, 0.01219h, 0.01657h, 0.01536h, 0.007362h), t);
@@ -1059,17 +1067,17 @@ kernel void c4f16_ds_3(texture2d<half> conv2d_3_0 [[texture(0)]],
         t = conv2d_4_3.sample(artcnn::texel, position, level(0), int2(0, 2));
         r0 = artcnn::add(r0, half4x4(0.00174h, 0.003176h, 0.0012h, -0.004936h, 0.00572h, 0.009125h, -0.001574h, 0.01692h, -0.002789h, -0.0171h, 0.01284h, -0.002378h, -0.00708h, -0.01106h, -0.007236h, -0.01485h), t);
     }
-    if (gid.y == 0) {
+    if (pixel.y == 0) {
         r0 += half4(-8.684e-05h, -5.01e-05h, 0.000137h, 2.87e-05h);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-2, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-2, 0)).r);
         r0 = artcnn::add(r0, half4(-0.00813h, -0.003727h, -0.01538h, -0.00871h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-1, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-1, 0)).r);
         r0 = artcnn::add(r0, half4(0.0213h, -0.03452h, 0.05408h, 0.007317h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 0)).r);
         r0 = artcnn::add(r0, half4(0.3323h, 0.2822h, 0.1462h, 0.1547h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(1, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(1, 0)).r);
         r0 = artcnn::add(r0, half4(0.012825h, 0.11554h, -0.02296h, 0.02278h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(2, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(2, 0)).r);
         r0 = artcnn::add(r0, half4(-0.000703h, -0.001702h, -0.001991h, -0.011086h), l);
         t = conv2d_4_0.sample(artcnn::texel, position, level(0), int2(-2, 0));
         r0 = artcnn::add(r0, half4x4(-0.0009456h, -0.001101h, -0.0004776h, -0.0002947h, 0.0055h, -0.0003765h, -0.002151h, 0.0001502h, -0.013016h, -0.004494h, 0.00299h, -0.003496h, 0.01344h, 0.002964h, 0.00198h, 0.007633h), t);
@@ -1112,17 +1120,17 @@ kernel void c4f16_ds_3(texture2d<half> conv2d_3_0 [[texture(0)]],
         t = conv2d_4_3.sample(artcnn::texel, position, level(0), int2(2, 0));
         r0 = artcnn::add(r0, half4x4(0.003834h, -0.01628h, -0.002949h, -0.01395h, 0.006927h, 0.011345h, 0.002546h, -0.003403h, -0.01388h, 0.005966h, -0.00563h, -0.006622h, -0.007683h, 0.01694h, 0.00381h, 0.03143h), t);
     }
-    if (gid.y == last.y) {
+    if (pixel.y == last.y) {
         r0 += half4(0.001922h, 0.001904h, 0.00248h, 0.002232h);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-2, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-2, 0)).r);
         r0 = artcnn::add(r0, half4(-0.03186h, -0.01145h, -0.04865h, -0.01458h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-1, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-1, 0)).r);
         r0 = artcnn::add(r0, half4(-0.1126h, -0.09283h, -0.0775h, -0.09045h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 0)).r);
         r0 = artcnn::add(r0, half4(-0.09973h, -0.10645h, 0.014465h, -0.02193h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(1, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(1, 0)).r);
         r0 = artcnn::add(r0, half4(-0.07654h, -0.10767h, -0.1059h, -0.0368h), l);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(2, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(2, 0)).r);
         r0 = artcnn::add(r0, half4(-0.02518h, -0.02429h, -0.03442h, -0.03378h), l);
         t = conv2d_4_0.sample(artcnn::texel, position, level(0), int2(-2, 0));
         r0 = artcnn::add(r0, half4x4(0.02599h, 0.006035h, 0.02655h, 0.01332h, 0.005707h, 0.00289h, 0.009766h, 0.005894h, 0.013565h, 0.00651h, 0.01834h, 0.01183h, -0.02235h, -0.01085h, -0.02156h, -0.012726h), t);
@@ -1165,9 +1173,9 @@ kernel void c4f16_ds_3(texture2d<half> conv2d_3_0 [[texture(0)]],
         t = conv2d_4_3.sample(artcnn::texel, position, level(0), int2(2, 0));
         r0 = artcnn::add(r0, half4x4(-0.00275h, 0.006096h, -0.0002086h, 0.01307h, -0.004135h, -0.0088h, -0.010056h, -0.009254h, 5.305e-05h, 0.01463h, 0.0005007h, 0.0156h, -0.003746h, 0.01259h, -0.01004h, 0.01308h), t);
     }
-    if (gid.x == 0 && gid.y == 0) {
+    if (pixel.x == 0 && pixel.y == 0) {
         r0 += half4(0.001814h, 0.002201h, 0.0017h, 0.002193h);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 0)).r);
         r0 = artcnn::add(r0, half4(-0.06146h, -0.0356h, -0.0164h, -0.023h), l);
         t = conv2d_4_0.sample(artcnn::texel, position, level(0), int2(0, 0));
         r0 = artcnn::add(r0, half4x4(0.01365h, -0.0062h, 0.0001067h, 0.001382h, -0.008286h, 0.00713h, 0.005238h, -0.004265h, -0.04205h, -0.025h, -0.011826h, -0.01604h, 0.04883h, 0.01281h, 0.003666h, 0.01326h), t);
@@ -1178,9 +1186,9 @@ kernel void c4f16_ds_3(texture2d<half> conv2d_3_0 [[texture(0)]],
         t = conv2d_4_3.sample(artcnn::texel, position, level(0), int2(0, 0));
         r0 = artcnn::add(r0, half4x4(0.0308h, -0.02171h, -0.005257h, -0.002024h, -0.05505h, 0.007053h, 0.001603h, -0.00856h, 0.0543h, 0.01208h, 0.00514h, 0.016h, 0.01021h, -0.001817h, 0.0005155h, 0.00299h), t);
     }
-    if (gid.x == last.x && gid.y == 0) {
+    if (pixel.x == last.x && pixel.y == 0) {
         r0 += half4(0.003248h, 0.0006704h, 0.000912h, 0.000552h);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 0)).r);
         r0 = artcnn::add(r0, half4(-0.05386h, -0.03406h, -0.04254h, -0.0496h), l);
         t = conv2d_4_0.sample(artcnn::texel, position, level(0), int2(0, 0));
         r0 = artcnn::add(r0, half4x4(-0.00609h, 0.002634h, -0.003057h, 0.002335h, -0.0059h, 0.02797h, -0.002516h, 0.0186h, -0.004513h, 0.02953h, 0.000853h, 0.02596h, 0.004494h, -0.0547h, -0.002678h, -0.0516h), t);
@@ -1191,9 +1199,9 @@ kernel void c4f16_ds_3(texture2d<half> conv2d_3_0 [[texture(0)]],
         t = conv2d_4_3.sample(artcnn::texel, position, level(0), int2(0, 0));
         r0 = artcnn::add(r0, half4x4(-0.01546h, 0.04092h, 0.0002906h, 0.0454h, -0.03723h, 0.072h, -0.01162h, 0.05222h, 0.0873h, -0.0806h, 0.0377h, -0.04187h, -0.004635h, -0.04553h, -0.006756h, -0.03023h), t);
     }
-    if (gid.x == 0 && gid.y == last.y) {
+    if (pixel.x == 0 && pixel.y == last.y) {
         r0 += half4(0.002438h, 0.0006394h, 0.005375h, 0.001119h);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 0)).r);
         r0 = artcnn::add(r0, half4(-0.011185h, -0.006416h, -0.025h, -0.01281h), l);
         t = conv2d_4_0.sample(artcnn::texel, position, level(0), int2(0, 0));
         r0 = artcnn::add(r0, half4x4(-0.0417h, -0.000297h, -0.05667h, -0.0401h, -0.02165h, -0.004955h, -0.01968h, 0.006493h, -0.006935h, -0.001874h, -0.006413h, -0.001622h, -0.00321h, -0.00098h, -0.00894h, -0.002945h), t);
@@ -1204,9 +1212,9 @@ kernel void c4f16_ds_3(texture2d<half> conv2d_3_0 [[texture(0)]],
         t = conv2d_4_3.sample(artcnn::texel, position, level(0), int2(0, 0));
         r0 = artcnn::add(r0, half4x4(0.0003319h, -0.002077h, -0.002165h, 0.0001034h, -0.00449h, 0.001899h, -0.00755h, -0.0005035h, -0.00997h, -0.01006h, -0.01848h, -0.00441h, -0.00826h, -0.005554h, -0.01952h, -0.01227h), t);
     }
-    if (gid.x == last.x && gid.y == last.y) {
+    if (pixel.x == last.x && pixel.y == last.y) {
         r0 += half4(0.00182h, 0.001504h, 0.00227h, 0.004074h);
-        l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 0)).r);
+        l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 0)).r);
         r0 = artcnn::add(r0, half4(0.01787h, 0.02971h, 0.01399h, 0.01637h), l);
         t = conv2d_4_0.sample(artcnn::texel, position, level(0), int2(0, 0));
         r0 = artcnn::add(r0, half4x4(-0.04526h, -0.06064h, -0.01947h, 0.01347h, -0.00963h, -0.01421h, -0.010376h, -0.02928h, -0.004684h, -0.004646h, -4.596e-05h, 0.01185h, 0.000753h, -0.0001416h, -0.011734h, -0.0778h), t);
@@ -1220,67 +1228,69 @@ kernel void c4f16_ds_3(texture2d<half> conv2d_3_0 [[texture(0)]],
 }
 
 // ArtCNN C4F16 DS (Conv2D), ArtCNN C4F16 DS (Conv2D-5), ArtCNN C4F16 DS (Conv2D-6)
-kernel void c4f16_ds_4(texture2d<float> LUMA [[texture(0)]],
-                       texture2d<half> conv2d_4_0 [[texture(1)]],
-                       texture2d<half> conv2d_4_1 [[texture(2)]],
-                       texture2d<half> conv2d_4_2 [[texture(3)]],
-                       texture2d<half> conv2d_4_3 [[texture(4)]],
-                       texture2d<half, access::write> output [[texture(5)]],
-                       constant float &multiplier [[buffer(0)]],
-                       uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void c4f16_ds_4(constant shared::Band &band [[buffer(0)]],
+                                                                                  texture2d<float> LUMA [[texture(0)]],
+                                                                                  texture2d<half> conv2d_4_0 [[texture(1)]],
+                                                                                  texture2d<half> conv2d_4_1 [[texture(2)]],
+                                                                                  texture2d<half> conv2d_4_2 [[texture(3)]],
+                                                                                  texture2d<half> conv2d_4_3 [[texture(4)]],
+                                                                                  texture2d<half, access::write> output [[texture(5)]],
+                                                                                  uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 0)) { return; }
+    const uint2 pixel = band.pixel(gid);
     const float2 position = float2(gid) + 0.5f;
     half4 r0 = half4(0.0001448h, 5.78e-05h, 0.00010467h, 6.866e-05h);
     half l;
     half4 t;
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-2, -2)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-2, -2)).r);
     r0 = artcnn::add(r0, half4(-0.013435h, -0.004486h, -0.0062h, -0.001559h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-1, -2)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-1, -2)).r);
     r0 = artcnn::add(r0, half4(0.00663h, -0.01254h, 0.000495h, -0.004463h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, -2)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, -2)).r);
     r0 = artcnn::add(r0, half4(0.02217h, 0.01799h, 0.01216h, 0.007965h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(1, -2)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(1, -2)).r);
     r0 = artcnn::add(r0, half4(-0.005154h, 0.01029h, -0.001913h, 0.00433h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(2, -2)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(2, -2)).r);
     r0 = artcnn::add(r0, half4(-0.01021h, -0.011345h, -0.00481h, -0.006474h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-2, -1)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-2, -1)).r);
     r0 = artcnn::add(r0, half4(0.00566h, 0.001215h, -0.01584h, -0.00869h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-1, -1)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-1, -1)).r);
     r0 = artcnn::add(r0, half4(0.12024h, 0.07117h, 0.05945h, 0.02156h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, -1)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, -1)).r);
     r0 = artcnn::add(r0, half4(0.145h, 0.1389h, 0.0804h, 0.0811h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(1, -1)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(1, -1)).r);
     r0 = artcnn::add(r0, half4(0.07825h, 0.11743h, 0.03784h, 0.0666h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(2, -1)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(2, -1)).r);
     r0 = artcnn::add(r0, half4(0.00841h, 0.02904h, -0.001578h, 0.004456h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-2, 0)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-2, 0)).r);
     r0 = artcnn::add(r0, half4(0.02956h, 0.01942h, 0.03072h, 0.01846h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-1, 0)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-1, 0)).r);
     r0 = artcnn::add(r0, half4(0.1571h, 0.10516h, 0.1532h, 0.1001h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 0)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 0)).r);
     r0 = artcnn::add(r0, half4(0.178h, 0.1782h, 0.1815h, 0.1711h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(1, 0)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(1, 0)).r);
     r0 = artcnn::add(r0, half4(0.10486h, 0.1475h, 0.1022h, 0.1426h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(2, 0)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(2, 0)).r);
     r0 = artcnn::add(r0, half4(0.02208h, 0.05246h, 0.01955h, 0.05103h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-2, 1)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-2, 1)).r);
     r0 = artcnn::add(r0, half4(-0.01017h, -0.01198h, 0.004665h, 0.000921h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-1, 1)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-1, 1)).r);
     r0 = artcnn::add(r0, half4(0.0768h, 0.03754h, 0.12103h, 0.07306h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 1)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 1)).r);
     r0 = artcnn::add(r0, half4(0.083h, 0.0769h, 0.1321h, 0.132h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(1, 1)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(1, 1)).r);
     r0 = artcnn::add(r0, half4(0.02933h, 0.06052h, 0.0643h, 0.1022h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(2, 1)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(2, 1)).r);
     r0 = artcnn::add(r0, half4(-0.010765h, -0.003141h, -0.00053h, 0.02217h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-2, 2)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-2, 2)).r);
     r0 = artcnn::add(r0, half4(-0.01284h, -0.00524h, -0.01451h, -0.010185h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(-1, 2)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(-1, 2)).r);
     r0 = artcnn::add(r0, half4(0.00399h, -0.006428h, 0.02695h, 0.005024h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(0, 2)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(0, 2)).r);
     r0 = artcnn::add(r0, half4(0.007195h, 0.005814h, 0.0358h, 0.02846h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(1, 2)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(1, 2)).r);
     r0 = artcnn::add(r0, half4(-0.01122h, -0.00872h, -0.00787h, 0.01176h), l);
-    l = half(multiplier * LUMA.sample(artcnn::texel, position, level(0), int2(2, 2)).r);
+    l = half(band.multiplier * LUMA.sample(artcnn::texel, float2(pixel) + 0.5f, level(0), int2(2, 2)).r);
     r0 = artcnn::add(r0, half4(-0.004425h, -0.005505h, -0.0091h, -0.01334h), l);
     t = conv2d_4_0.sample(artcnn::texel, position, level(0), int2(-2, -2));
     r0 = artcnn::add(r0, half4x4(-0.0002371h, -0.0004804h, 0.005917h, -0.001995h, -0.001318h, -0.001121h, 0.0005555h, 0.0008564h, 0.004272h, -0.000412h, 0.0012665h, 5.406e-05h, -0.004963h, -0.0009365h, -0.00292h, -0.0002081h), t);
@@ -1483,8 +1493,8 @@ kernel void c4f16_ds_4(texture2d<float> LUMA [[texture(0)]],
     t = conv2d_4_3.sample(artcnn::texel, position, level(0), int2(2, 2));
     r0 = artcnn::add(r0, half4x4(0.000864h, 0.0012455h, -0.001552h, -0.002987h, -8.21e-05h, 0.000954h, -0.000501h, -0.001485h, 0.001112h, 0.002035h, 0.001877h, 0.0009727h, -0.001917h, -0.001409h, 9.18e-05h, 0.0008636h), t);
     const uint2 last = uint2(LUMA.get_width(), LUMA.get_height()) - 1;
-    if (any(gid == 0) || any(gid == last)) {
-        c4f16_ds_4_edges(LUMA, conv2d_4_0, conv2d_4_1, conv2d_4_2, conv2d_4_3, multiplier, r0, gid, last);
+    if (any(pixel == 0) || any(pixel == last)) {
+        c4f16_ds_4_edges(band, LUMA, conv2d_4_0, conv2d_4_1, conv2d_4_2, conv2d_4_3, r0, gid, last);
     }
-    artcnn::write_x2(output, gid, r0);
+    artcnn::write_x2(output, band.pixel(gid), r0);
 }

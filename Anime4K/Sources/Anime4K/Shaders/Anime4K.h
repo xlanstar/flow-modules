@@ -3,6 +3,8 @@
 
 #include <metal_stdlib>
 
+#include "Kernels.h"
+
 namespace a4k {
 
 /// mpv's `NAME_texOff` on a texture of the grid's size: the texel at an offset, clamped to the edge as mpv samples.

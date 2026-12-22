@@ -8,10 +8,10 @@ final class Anime4KNode: Metal4ShaderNode {
     private let host: ModuleHost
     private let dispatches: DispatchList
 
-    init(shader: Anime4KShader, host: ModuleHost) {
+    init(shader: Anime4KShader, host: ModuleHost, bandCount: Int? = nil) {
         self.shader = shader
         self.host = host
-        dispatches = DispatchList(shader.dispatches)
+        dispatches = DispatchList(shader.dispatches, margin: shader.margin, bandCount: bandCount)
         descriptor = NodeDescriptor(
             id: host.componentID(shader.id), hook: shader.hook, bindings: shader.binding.map { [$0] } ?? [], savedTexture: shader.savedTexture
         )
@@ -21,7 +21,7 @@ final class Anime4KNode: Metal4ShaderNode {
         let size = try shader.output.size(input: input.size, native: context.nativeSize, scaled: context.scaledSize)
         return NodeTextures(
             output: NodeSpec(size: size, pixelFormat: shader.outputFormat, offset: input.offset),
-            scratch: shader.scratch.map { ScratchTexture(size: input.size, format: $0) }
+            scratch: dispatches.scratch(shader.scratch, for: input.size)
         )
     }
 

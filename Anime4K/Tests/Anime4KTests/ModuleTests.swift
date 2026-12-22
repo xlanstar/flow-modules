@@ -109,6 +109,41 @@ struct ModuleTests {
         #expect(!upscaler.runs(PixelSize(width: 40, height: 20), scaledSize: PixelSize(width: 80, height: 20)))
     }
 
+    // MARK: Bands
+
+    /// Every row is in one band, whose margins are in the scratch textures or beyond the picture, and the bands fit in
+    /// the uniforms.
+    @Test(arguments: [0, 1, 3, 6, 7], [nil, 2, 3, 5, 16]) func bandsCoverThePicture(margin: Int, count: Int?) {
+        for size in [(1, 1), (7, 13), (640, 97), (1920, 1080), (1920, 1081), (3840, 2160), (16384, 16384)] + (1...40).map({ (64, $0) }) {
+            let height = Band.height(for: PixelSize(width: size.0, height: size.1), margin: margin, count: count)
+            var row = 0
+            var bands = 0
+            while row < size.1 {
+                let band = Band(from: row, height: height, margin: margin, pictureHeight: size.1, multiplier: 1)
+                #expect(Int(band.origin) + Int(band.first) == row && band.nextRow > row && Int(band.origin) + height <= size.1, "\(size)")
+                #expect(band.origin == 0 || band.first >= margin, "\(size)")
+                #expect(Int(band.origin) + height == size.1 || height - Int(band.end) >= margin, "\(size)")
+                row = band.nextRow
+                bands += 1
+            }
+            #expect(row == size.1 && bands <= count ?? 16, "\(size)")
+            #expect(bands * MemoryLayout<Band>.stride <= 256)
+        }
+    }
+
+    @Test(.requiresMetal4, arguments: Anime4KShader.cnns) func bandsChangeNothing(_ shader: Anime4KShader) throws {
+        try expectSameInBands(margin: #require(shader.margin), shader.name) { picture, bandCount in
+            let host = try BandedModule.$bandCount.withValue(bandCount) {
+                let host = try TestHost(BandedModule.self, resources: Bundle.module.resourceURL)
+                try host.activate()
+                return host
+            }
+            return try #require(host.displayNode(shader.name)).render(
+                picture, scaledSize: PixelSize(width: 2 * picture.width, height: 2 * picture.height)
+            )
+        }
+    }
+
     // MARK: Clamp_Highlights
 
     /// mpv's pictures cannot show it: alone, it changes nothing. One channel, as `//!COMPONENTS 1`.
@@ -218,5 +253,20 @@ struct ModuleTests {
 
     @Test(.requiresMetal4, .timeLimit(.minutes(1))) func releasesEverythingAfterDeactivation() async throws {
         try await expectReleasesEverything(Anime4KModule.self, type: "mode", resources: Bundle.module.resourceURL)
+    }
+}
+
+/// The CNNs' nodes, in `bandCount` bands.
+private final class BandedModule: FlowModule {
+    @TaskLocal static var bandCount = 1
+
+    let host: ModuleHost
+
+    init(host: ModuleHost) {
+        self.host = host
+    }
+
+    func activate(_ components: ComponentRegistry) throws {
+        for shader in Anime4KShader.cnns { try components.register(Anime4KNode(shader: shader, host: host, bandCount: Self.bandCount)) }
     }
 }

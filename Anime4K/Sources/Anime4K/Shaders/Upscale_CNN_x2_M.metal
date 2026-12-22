@@ -7,29 +7,31 @@
 using namespace metal;
 
 // Anime4K-v3.2-Upscale-CNN-x2-(M)-Conv-4x3x3x3
-kernel void upscale_cnn_x2_m_0(texture2d<half> MAIN [[texture(0)]],
-                               texture2d<half, access::write> conv2d_tf [[texture(1)]],
-                               texture2d<half, access::write> sum0 [[texture(2)]],
-                               uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void upscale_cnn_x2_m_0(constant shared::Band &band [[buffer(0)]],
+                                                                                          texture2d<half> MAIN [[texture(0)]],
+                                                                                          texture2d<half, access::write> conv2d_tf [[texture(1)]],
+                                                                                          texture2d<half, access::write> sum0 [[texture(2)]],
+                                                                                          uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 6)) { return; }
     half4 r0 = half4(0.014463938h, -0.0031906287h, 0.007015422h, -0.003888468h);
     half4 t;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(-1, -1));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(-1, -1));
     r0 += half3x4(-0.010995803h, 0.077095956h, -0.043992598h, 0.06048717h, 0.1164834h, -0.11689607h, 0.072985925h, -0.078805886h, 0.01182932h, 0.054985743h, -0.09018186h, 0.044907484h) * t.rgb;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(-1, 0));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(-1, 0));
     r0 += half3x4(0.1813623h, -0.14752422h, 0.025720436h, -0.17639883h, 0.15697388h, 0.10445984h, -0.1843076h, 0.5264643h, 0.047516696h, -0.097305484h, 0.09740847h, -0.29619336h) * t.rgb;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(-1, 1));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(-1, 1));
     r0 += half3x4(-0.014534763h, 0.09486465h, 0.046173926h, 0.039391946h, 0.09609376h, -0.060574662h, 0.042200956h, -0.3269777h, 0.051006425h, 0.059818447h, 0.04366627h, 0.17699827h) * t.rgb;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(0, -1));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(0, -1));
     r0 += half3x4(0.04268535h, -0.08152529h, 0.10577459h, -0.036936995h, -0.051562306h, 0.054872766h, 0.09194519h, 0.0025066638h, -0.01073954h, 0.00064474024h, 0.10038221h, 0.02131141h) * t.rgb;
-    const half4 MAIN_0 = MAIN.read(gid);
+    const half4 MAIN_0 = MAIN.read(band.pixel(gid));
     r0 += half3x4(-0.51751363h, -0.40028602h, 0.3469574h, 0.5933738h, -0.91357684h, -0.67692596h, 0.57815677h, 0.39809322h, -0.16341521h, -0.27169713h, 0.12232366h, 0.4318641h) * MAIN_0.rgb;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(0, 1));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(0, 1));
     r0 += half3x4(0.12601124h, -0.06263236h, -0.45907676h, -0.41514075h, 0.3330334h, -0.1929565h, -0.6333532h, -0.6552794h, -0.045809917h, 0.046351526h, -0.26173338h, -0.30252662h) * t.rgb;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(1, -1));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(1, -1));
     r0 += half3x4(0.0030332592h, 0.012103107h, 0.010537323h, -0.02038607h, 0.095558085h, 0.097704545h, 0.083433494h, 0.026790185h, 0.01943357h, -0.061712462h, -0.00015703632h, -0.032268334h) * t.rgb;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(1, 0));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(1, 0));
     r0 += half3x4(0.016870102h, 0.5215812h, -0.11525501h, 0.027527615h, -0.09045733h, 0.61310345h, -0.1575268h, 0.1905386h, 0.020172214h, 0.3503187h, -0.08209157h, -0.051328037h) * t.rgb;
-    t = MAIN.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(1, 1));
+    t = MAIN.sample(a4k::texel, float2(band.pixel(gid)) + 0.5f, level(0), int2(1, 1));
     r0 += half3x4(0.005494087h, -0.010656317h, 0.07682753h, -0.08116042h, -0.03934524h, 0.16589017h, 0.101483546h, -0.066603065h, 0.03494657h, -0.07885597h, 0.074227594h, 0.0016264897h) * t.rgb;
     conv2d_tf.write(r0, gid);
     half4 s0 = half4(0.016836504h, 0.010161949h, 0.021351453h, 0.01278978h);
@@ -39,9 +41,11 @@ kernel void upscale_cnn_x2_m_0(texture2d<half> MAIN [[texture(0)]],
 }
 
 // Anime4K-v3.2-Upscale-CNN-x2-(M)-Conv-4x3x3x8
-kernel void upscale_cnn_x2_m_1(texture2d<half> conv2d_tf [[texture(0)]],
-                               texture2d<half, access::write> conv2d_1_tf [[texture(1)]],
-                               uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void upscale_cnn_x2_m_1(constant shared::Band &band [[buffer(0)]],
+                                                                                          texture2d<half> conv2d_tf [[texture(0)]],
+                                                                                          texture2d<half, access::write> conv2d_1_tf [[texture(1)]],
+                                                                                          uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 5)) { return; }
     half4 r0 = half4(0.032014452h, -0.020821465h, 0.0826416h, -0.002838458h);
     half4 t;
     t = conv2d_tf.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(-1, -1));
@@ -75,10 +79,12 @@ kernel void upscale_cnn_x2_m_1(texture2d<half> conv2d_tf [[texture(0)]],
 }
 
 // Anime4K-v3.2-Upscale-CNN-x2-(M)-Conv-4x3x3x8
-kernel void upscale_cnn_x2_m_2(texture2d<half> conv2d_1_tf [[texture(0)]],
-                               texture2d<half, access::write> conv2d_2_tf [[texture(1)]],
-                               texture2d<half, access::read_write> sum0 [[texture(2)]],
-                               uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void upscale_cnn_x2_m_2(constant shared::Band &band [[buffer(0)]],
+                                                                                          texture2d<half> conv2d_1_tf [[texture(0)]],
+                                                                                          texture2d<half, access::write> conv2d_2_tf [[texture(1)]],
+                                                                                          texture2d<half, access::read_write> sum0 [[texture(2)]],
+                                                                                          uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 4)) { return; }
     half4 r0 = half4(0.0766796h, 0.08115133h, -0.05703058h, 0.14025708h);
     half4 t;
     t = conv2d_1_tf.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(-1, -1));
@@ -118,9 +124,11 @@ kernel void upscale_cnn_x2_m_2(texture2d<half> conv2d_1_tf [[texture(0)]],
 }
 
 // Anime4K-v3.2-Upscale-CNN-x2-(M)-Conv-4x3x3x8
-kernel void upscale_cnn_x2_m_3(texture2d<half> conv2d_2_tf [[texture(0)]],
-                               texture2d<half, access::write> conv2d_3_tf [[texture(1)]],
-                               uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void upscale_cnn_x2_m_3(constant shared::Band &band [[buffer(0)]],
+                                                                                          texture2d<half> conv2d_2_tf [[texture(0)]],
+                                                                                          texture2d<half, access::write> conv2d_3_tf [[texture(1)]],
+                                                                                          uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 3)) { return; }
     half4 r0 = half4(-0.05101961h, -0.060740646h, -0.024465766h, 0.058471628h);
     half4 t;
     t = conv2d_2_tf.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(-1, -1));
@@ -154,10 +162,12 @@ kernel void upscale_cnn_x2_m_3(texture2d<half> conv2d_2_tf [[texture(0)]],
 }
 
 // Anime4K-v3.2-Upscale-CNN-x2-(M)-Conv-4x3x3x8
-kernel void upscale_cnn_x2_m_4(texture2d<half> conv2d_3_tf [[texture(0)]],
-                               texture2d<half, access::write> conv2d_4_tf [[texture(1)]],
-                               texture2d<half, access::read_write> sum0 [[texture(2)]],
-                               uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void upscale_cnn_x2_m_4(constant shared::Band &band [[buffer(0)]],
+                                                                                          texture2d<half> conv2d_3_tf [[texture(0)]],
+                                                                                          texture2d<half, access::write> conv2d_4_tf [[texture(1)]],
+                                                                                          texture2d<half, access::read_write> sum0 [[texture(2)]],
+                                                                                          uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 2)) { return; }
     half4 r0 = half4(0.0015292584h, -0.043625206h, -0.09429898h, -0.06280405h);
     half4 t;
     t = conv2d_3_tf.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(-1, -1));
@@ -197,9 +207,11 @@ kernel void upscale_cnn_x2_m_4(texture2d<half> conv2d_3_tf [[texture(0)]],
 }
 
 // Anime4K-v3.2-Upscale-CNN-x2-(M)-Conv-4x3x3x8
-kernel void upscale_cnn_x2_m_5(texture2d<half> conv2d_4_tf [[texture(0)]],
-                               texture2d<half, access::write> conv2d_5_tf [[texture(1)]],
-                               uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void upscale_cnn_x2_m_5(constant shared::Band &band [[buffer(0)]],
+                                                                                          texture2d<half> conv2d_4_tf [[texture(0)]],
+                                                                                          texture2d<half, access::write> conv2d_5_tf [[texture(1)]],
+                                                                                          uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 1)) { return; }
     half4 r0 = half4(0.04400571h, -0.04015565h, 0.0140529545h, 0.05474095h);
     half4 t;
     t = conv2d_4_tf.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(-1, -1));
@@ -233,11 +245,13 @@ kernel void upscale_cnn_x2_m_5(texture2d<half> conv2d_4_tf [[texture(0)]],
 }
 
 // Anime4K-v3.2-Upscale-CNN-x2-(M)-Conv-4x3x3x8
-kernel void upscale_cnn_x2_m_6(texture2d<half> conv2d_5_tf [[texture(0)]],
-                               texture2d<half> sum0 [[texture(1)]],
-                               texture2d<half> MAIN [[texture(2)]],
-                               texture2d<half, access::write> output [[texture(3)]],
-                               uint2 gid [[thread_position_in_grid]]) {
+[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void upscale_cnn_x2_m_6(constant shared::Band &band [[buffer(0)]],
+                                                                                          texture2d<half> conv2d_5_tf [[texture(0)]],
+                                                                                          texture2d<half> sum0 [[texture(1)]],
+                                                                                          texture2d<half> MAIN [[texture(2)]],
+                                                                                          texture2d<half, access::write> output [[texture(3)]],
+                                                                                          uint2 gid [[thread_position_in_grid]]) {
+    if (!band.place(gid, 0)) { return; }
     half4 r0 = half4(0.02021373h, 0.0014037411h, 0.0012718709h, 0.017278494h);
     half4 t;
     t = conv2d_5_tf.sample(a4k::texel, float2(gid) + 0.5f, level(0), int2(-1, -1));
@@ -272,5 +286,5 @@ kernel void upscale_cnn_x2_m_6(texture2d<half> conv2d_5_tf [[texture(0)]],
     s0 += half4x4(-0.20744391h, 0.24348328h, -0.3145766h, 0.17026486h, -0.022870807h, -0.01648648h, -0.05912279h, -0.012555373h, -0.066004686h, 0.03182394h, 0.16285324h, -0.1221846h, -0.31816196h, 0.007928748h, 0.43180224h, -0.015949022h) * max(-conv2d_5_tf_0, 0.0h);
     s0 += half4x4(0.16363169h, 0.14781676h, -0.2377973h, -0.1571377h, -0.09038187h, 0.0046504294h, 0.033955004h, -0.051421452h, 0.046735536h, 0.006827522h, -0.121338h, 0.12671822h, 0.15833299h, -0.1858712h, -0.1942371h, 0.17336044h) * max(r0, 0.0h);
     s0 += half4x4(-0.018145572h, -0.015550516h, 0.044410378h, 0.046016492h, 0.084021375h, 0.05327457h, -0.008270992h, -0.045435544h, 0.07185879h, -0.131923h, 0.26721445h, -0.26745328h, -0.07093472h, 0.042701527h, 0.13793674h, -0.095621444h) * max(-r0, 0.0h);
-    a4k::write_x2(output, MAIN, gid, half4x4(s0, s0, s0, s0));
+    a4k::write_x2(output, MAIN, band.pixel(gid), half4x4(s0, s0, s0, s0));
 }

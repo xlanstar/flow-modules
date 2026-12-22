@@ -72,6 +72,19 @@ struct ModuleTests {
         }
     }
 
+    @Test(.requiresMetal4, arguments: ArtCNNShader.all) func bandsChangeNothing(_ shader: ArtCNNShader) throws {
+        try expectSameInBands(margin: shader.margin, shader.name) { picture, bandCount in
+            let host = try BandedModule.$bandCount.withValue(bandCount) {
+                let host = try TestHost(BandedModule.self, resources: Bundle.module.resourceURL)
+                try host.activate()
+                return host
+            }
+            return try #require(host.displayNode(shader.name)).render(
+                picture, scaledSize: PixelSize(width: 2 * picture.width, height: 2 * picture.height)
+            )
+        }
+    }
+
     // MARK: Half precision
 
     /// A ramp of 10 bits over flat patches of some of its levels: finite, and each patch flat and near its level.
@@ -133,5 +146,20 @@ struct ModuleTests {
 
     @Test(.requiresMetal4, .timeLimit(.minutes(1))) func releasesEverythingAfterDeactivation() async throws {
         try await expectReleasesEverything(ArtCNNModule.self, type: "upscale", resources: Bundle.module.resourceURL)
+    }
+}
+
+/// The shaders' nodes, in `bandCount` bands.
+private final class BandedModule: FlowModule {
+    @TaskLocal static var bandCount = 1
+
+    let host: ModuleHost
+
+    init(host: ModuleHost) {
+        self.host = host
+    }
+
+    func activate(_ components: ComponentRegistry) throws {
+        for shader in ArtCNNShader.all { try components.register(ArtCNNNode(shader: shader, host: host, bandCount: Self.bandCount)) }
     }
 }

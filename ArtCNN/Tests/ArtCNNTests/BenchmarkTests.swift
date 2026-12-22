@@ -4,7 +4,7 @@ import FlowModuleSDKTesting
 import Foundation
 import Testing
 
-/// Prints the GPU time per frame of every shader, in a run of its own: `scripts/check.sh --benchmark`.
+/// Prints the GPU time per frame and the scratch memory of every shader, in a run of its own: `scripts/check.sh --benchmark`.
 @MainActor
 struct BenchmarkTests {
     @Test(.isBenchmark, .requiresMetal4)
@@ -19,11 +19,12 @@ struct BenchmarkTests {
                 times[index] += try module.node(shader).gpuTimes(source, scaledSize: PixelSize(width: 3840, height: 2160), frames: 10)
             }
         }
-        print("1080p to 2160p; with other load on the GPU, compare the minimum\nshader                    min ms  median ms")
+        print("1080p to 2160p; with other load on the GPU, compare the minimum\nshader                    min ms  median ms  scratch MB")
         for (shader, times) in zip(ArtCNNShader.all, times) {
             let sorted = times.sorted().map { $0 / .milliseconds(1) }
             let name = "\(shader.quality) \(shader.variant)".padding(toLength: 25, withPad: " ", startingAt: 0)
-            print(name + String(format: "%7.2f%11.2f", sorted[0], sorted[sorted.count / 2]))
+            let textures = try module.node(shader).configure(source.size, scaledSize: PixelSize(width: 3840, height: 2160))
+            print(name + String(format: "%7.2f%11.2f%12.0f", sorted[0], sorted[sorted.count / 2], textures.scratchMegabytes))
         }
     }
 }
