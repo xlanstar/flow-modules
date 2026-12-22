@@ -5,7 +5,7 @@
 # FLOW_SDK=<Flow checkout>/Packages/ModuleSDK builds against that checkout's SDK, with its flow-module, built into
 # .build/tools when its sources changed; unset, against the released SDK with the flow-module in PATH.
 # What the machine cannot run (no Metal 4 GPU, no goldens/) is skipped and listed at the end.
-# --benchmark only runs the modules' BenchmarkTests, which print the GPU time per frame; the checks skip them.
+# --benchmark only runs the modules' BenchmarkTests, which print the GPU time per frame and the scratch memory; the checks skip them.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"

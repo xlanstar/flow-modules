@@ -10,7 +10,7 @@ private let shared = Goldens(testFile: #filePath)
 @MainActor
 @Suite(.enabled(if: shared != nil, "no goldens; run scripts/make-goldens.py"), .requiresMetal4)
 struct GoldenTests {
-    /// Just outside the worst case, A+A (HQ) at 4x: 60.06 dB, and 4.11 steps of 8 bits at a sharp edge.
+    /// The worst are A+A (HQ) at 4x, 66.20 dB, and C+A (HQ) at 4x, 3.73 steps of 8 bits at a sharp edge.
     static let minimumPSNR = 59.5
     static let maximumError = 4.5
 

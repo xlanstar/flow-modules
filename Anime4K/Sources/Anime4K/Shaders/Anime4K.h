@@ -7,6 +7,8 @@
 
 namespace a4k {
 
+using shared::add;
+
 /// mpv's `NAME_texOff` on a texture of the grid's size: the texel at an offset, clamped to the edge as mpv samples.
 constexpr metal::sampler texel(metal::coord::pixel, metal::filter::nearest, metal::address::clamp_to_edge);
 
@@ -19,12 +21,12 @@ inline float4 sample(metal::texture2d<float> texture, uint2 gid, metal::texture2
 
 /// Depth-to-Space: the 2×2 output pixels of the input pixel `gid`, MAIN resized bilinearly plus one element of each
 /// column of `channels` (R, G, B, A).
-inline void write_x2(metal::texture2d<float, metal::access::write> output, metal::texture2d<float> MAIN, uint2 gid, metal::half4x4 channels) {
+inline void write_x2(metal::texture2d<float, metal::access::write> output, metal::texture2d<float> MAIN, uint2 gid, metal::float4x4 channels) {
     constexpr metal::sampler linear(metal::coord::pixel, metal::filter::linear, metal::address::clamp_to_edge);
     for (uint i = 0; i < 4; i++) {
         const uint2 pixel = uint2(i & 1, i >> 1);
         const float4 main = MAIN.sample(linear, float2(gid) + 0.25f + 0.5f * float2(pixel), metal::level(0));
-        output.write(main + float4(half4(channels[0][i], channels[1][i], channels[2][i], channels[3][i])), 2 * gid + pixel);
+        output.write(main + float4(channels[0][i], channels[1][i], channels[2][i], channels[3][i]), 2 * gid + pixel);
     }
 }
 

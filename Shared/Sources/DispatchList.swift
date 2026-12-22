@@ -21,7 +21,11 @@ struct DispatchList: Sendable {
     /// For `configure`: textures of `formats`, as wide as the input.
     func scratch(_ formats: [TextureFormat], for input: PixelSize) -> [ScratchTexture] {
         let height = margin.map { Band.height(for: input, margin: $0, count: bandCount) } ?? input.height
-        return formats.map { ScratchTexture(size: PixelSize(width: input.width, height: height), format: $0) }
+        var textures = formats.map { ScratchTexture(size: PixelSize(width: input.width, height: height), format: $0) }
+        if dispatches.contains(where: { $0.grid == .pairs }) {
+            textures.append(ScratchTexture(size: PixelSize(width: input.width, height: (height + 1) / 2), format: .r16Float))
+        }
+        return textures
     }
 
     func prepare(device: any MTLDevice, host: ModuleHost) throws {
@@ -74,12 +78,14 @@ struct Dispatch: Sendable {
 }
 
 /// A texture of a `Metal4NodePass`.
-enum PassTexture: Sendable {
+enum PassTexture: Sendable, Equatable {
     case input
     /// The first of `bindings`.
     case binding
     case scratch(Int)
     case output
+    /// Only a grid, with a row for each two of the scratch textures: `Metal4ComputeKernel` dispatches a texture's size.
+    case pairs
 }
 
 extension Metal4NodePass {
@@ -89,6 +95,7 @@ extension Metal4NodePass {
         case .binding: bindings[0].texture
         case .scratch(let index): scratch[index]
         case .output: output
+        case .pairs: scratch[scratch.count - 1]
         }
     }
 }
@@ -104,10 +111,11 @@ struct Band {
     /// The band from the picture's `row` on. The first and the last band's scratch textures end where the picture does,
     /// so that a sampler clamps at its edges as in one band.
     init(from row: Int, height: Int, margin: Int, pictureHeight: Int, multiplier: Float) {
+        let margin = Self.even(margin)
         let origin = min(max(row - margin, 0), pictureHeight - height)
         self.origin = UInt16(origin)
         first = UInt16(row - origin)
-        end = UInt16(origin + height == pictureHeight ? height : height - margin)
+        end = UInt16(origin + height == pictureHeight ? height : (height - margin) / 2 * 2)
         self.height = UInt16(height)
         self.multiplier = multiplier
     }
@@ -117,14 +125,20 @@ struct Band {
 
     /// Of the scratch textures for `count` bands, or as many as pay.
     static func height(for picture: PixelSize, margin: Int, count: Int? = nil) -> Int {
+        let margin = Self.even(margin)
         let inner = picture.height - 2 * margin
         let rows = max(pixels / picture.width, rowsPerMargin * margin)
         let count = min(count ?? (inner + rows / 2) / rows, most)
         guard count > 1, inner > 0 else { return picture.height }
-        return (inner + count - 1) / count + 2 * margin
+        // A kernel's thread may compute two rows, which must be the same two in any band: each starts at an even one.
+        return min(Self.even((inner + count - 1) / count) + 2 * margin + picture.height % 2, picture.height)
     }
 
+    private static func even(_ value: Int) -> Int { (value + 1) / 2 * 2 }
+    /// At each barrier the GPU waits for the last threads, so bands need enough of them: with these four at 1080p, a
+    /// network takes up to 5% longer than in one on an M4 Max, in eight up to 18%.
     private static let pixels = 1 << 19
+    /// Kernels compute as many rows again for each band as its margin has, on average: at most a 32nd.
     private static let rowsPerMargin = 32
     /// What `Metal4NodePass.uniformLength`, 256, has room for.
     private static let most = 16

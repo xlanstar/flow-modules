@@ -13,18 +13,23 @@ mpv runs a CNN as one pass per saved texture. The same rules turn every CNN into
   counted from the last, adds its input's part (it reads those texels anyway) and its own to running sums, so a texture
   lives until the next layer only.
 - Output: the last layer writes the picture: the result plus MAIN, or for x2 the four pixels Depth-to-Space takes from it.
+- Pairs: a thread computes two rows with Winograd's F(2, 3): of each column of texels four products with a matrix, not
+  six. Not with several sums, whose textures make such a kernel slower.
+- Activations: P max(x, 0) + N max(-x, 0) is (P + N) max(x, 0) - N x, one maximum less.
 - Bands: the kernels run on one band of the picture after another (`DispatchList`), so each computes the rows beyond the
   band's that later layers read: `margin`, one for each of them.
 
-The arithmetic is half precision, much faster than float, but for the sum with MAIN, whose rounding showed the most;
-scripts/make-goldens.py and the tests check what it costs.
+The arithmetic is half precision, in three quarters of float's time, but for the additions whose rounding shows the most:
+the running sums, what a pair of rows shares, and MAIN. scripts/make-goldens.py and the tests check what it costs.
 """
 
 import re
 
 import anime4k
 import mpv_glsl
-from mpv_glsl import KERNEL, NUMBER, Pass, numbers
+import msl
+from mpv_glsl import NUMBER, Pass, numbers
+from msl import halves
 
 SOURCES = anime4k.ROOT / "Sources/Anime4K"
 SHADERS = SOURCES / "Shaders"
@@ -75,9 +80,9 @@ class Convolution(Pass):
                 if texture not in self.all("BIND") or not all(value.is_integer() for value in offset):
                     self.unsupported(line)
                 tap = (texture, (int(offset[0]), int(offset[1])))
-                self.taps.setdefault(tap, []).append((numbers(weights, 16), activation))
+                self.taps.setdefault(tap, []).append(([float(value) for value in numbers(weights, 16)], activation))
             elif BIAS.fullmatch(line):
-                self.bias = numbers(BIAS.fullmatch(line).group(1), 4)
+                self.bias = [float(value) for value in numbers(BIAS.fullmatch(line).group(1), 4)]
             elif line == "return result + MAIN_tex(MAIN_pos);":
                 self.adds_main = True
             elif line not in ("vec4 hook() {", "return result;", "}"):
@@ -143,15 +148,37 @@ def parse(path):
     return layers, depth_to_space
 
 
-class Kernel:
-    """A kernel under construction. `textures`: its arguments in order, as (name, `texture2d`'s arguments, what Swift
-    binds)."""
+# How a kernel of 1 or 2 rows a thread takes its part of a column of texels, {0} at the top: (a value, the variable of
+# convolution {} that gets it, and its weights from those of the texel above, beside, and below).
+STEPS = {
+    1: [("{0}", "r{}_0", (1, 0, 0)), ("{1}", "r{}_0", (0, 1, 0)), ("{2}", "r{}_0", (0, 0, 1))],
+    2: [("{0} - {2}", "r{}_0", (1, 0, 0)), ("{3} - {1}", "r{}_1", (0, 0, 1)),
+        ("{1} + {2}", "both{}", (0.5, 0.5, 0.5)), ("{2} - {1}", "difference{}", (0.5, -0.5, 0.5))],
+}
 
-    def __init__(self, function, description, margin):
+
+def parts(terms):
+    """The terms of a texel, as (weights, what of the texel {} they multiply)."""
+    weights = {activation: values for values, activation in terms}
+    if set(weights) == {""}:
+        return [(weights[""], "{}")]
+    return [([-n for n in weights["-"]], "{}"), ([p + n for p, n in zip(weights["+"], weights["-"])], "max({}, 0.0h)")]
+
+
+class Kernel:
+    """A kernel under construction, with `rows` rows a thread. `textures`: its arguments in order, as (name, `texture2d`'s
+    arguments, what Swift binds)."""
+
+    def __init__(self, function, description, rows, margin):
         self.function = function
         self.description = description
+        self.rows = rows
         self.textures = []
-        self.lines = [f"if (!band.place(gid, {margin})) {{ return; }}"]
+        self.lines = [f"if (!band.place(gid, {margin}, {rows})) {{ return; }}"]
+        # Where it writes each row. Metal ignores writes below the last row of an odd picture.
+        self.places = ["gid", "below"][:rows]
+        if rows == 2:
+            self.add("const uint2 below = gid + uint2(0, 1);")
 
     def bind(self, name, kind, source):
         if all(bound[0] != name for bound in self.textures):
@@ -160,37 +187,49 @@ class Kernel:
     def add(self, line):
         self.lines.append(line)
 
-    def add_terms(self, result, terms, texel):
-        for weights, activation in terms:
-            value = {"": texel, "+": f"max({texel}, 0.0h)", "-": f"max(-{texel}, 0.0h)"}[activation]
-            # The first layer ignores MAIN's alpha.
-            if all(float(weight) == 0 for weight in weights[12:]):
-                self.add(f"{result} += half3x4({halves(weights[:12])}) * {value}.rgb;")
-            else:
-                self.add(f"{result} += half4x4({halves(weights)}) * {value};")
+    def add_product(self, result, weights, value):
+        # The first layer ignores MAIN's alpha.
+        if any(weights[12:]):
+            self.add(f"{result} = a4k::add({result}, half4x4({halves(weights)}), {value});")
+        else:
+            self.add(f"{result} = a4k::add({result}, half3x4({halves(weights[:12])}), {value}.rgb);")
+
+    def convolve(self, layer):
+        """Computes r<convolution>_<row>. A column's texels stay in <texture>_<l, m, or r><n>."""
+        for i, pass_ in enumerate(layer):
+            self.add(f"half4 {', '.join(f'r{i}_{row} = half4({halves(pass_.bias)})' for row in range(self.rows))};")
+            if self.rows == 2:
+                self.add(f"float4 both{i} = 0.0f;")
+                self.add(f"half4 difference{i} = 0.0h;")
+        self.add("half4 t;")
+        for texture in dict.fromkeys(texture for texture, _ in layer[0].taps):
+            self.add(f"const float2 {texture}_at = float2({'band.pixel(gid)' if texture == 'MAIN' else 'gid'}) + 0.5f;")
+            # The largest weights last.
+            for x in (-1, 1, 0):
+                texels = [f"{texture}_{'lmr'[x + 1]}{n}" for n in range(self.rows + 2)]
+                for n, texel in enumerate(texels):
+                    self.add(f"const half4 {texel} = {texture}.sample(a4k::texel, {texture}_at, level(0), int2({x}, {n - 1}));")
+                column = [[parts(pass_.taps[texture, (x, y)]) for y in (-1, 0, 1)] for pass_ in layer]
+                for part, (_, factor) in enumerate(column[0][0]):
+                    for value, result, scales in STEPS[self.rows]:
+                        self.add(f"t = {value.format(*(factor.format(texel) for texel in texels))};")
+                        for i, taps in enumerate(column):
+                            weights = zip(*(tap[part][0] for tap in taps))
+                            self.add_product(result.format(i), [sum(a * b for a, b in zip(scales, tap)) for tap in weights], "t")
+        if self.rows == 2:
+            for i in range(len(layer)):
+                self.add(f"r{i}_0 = half4(both{i} + float4(r{i}_0 + difference{i}));")
+                self.add(f"r{i}_1 = half4(both{i} + float4(r{i}_1 - difference{i}));")
 
     def source(self):
-        name = f"{KERNEL} {self.function}"
-        indent = " " * (len(name) + 1)
-        arguments = [f"texture2d<{kind}> {name} [[texture({n})]]" for n, (name, kind, _) in enumerate(self.textures)]
-        signature = f",\n{indent}".join(["constant shared::Band &band [[buffer(0)]]", *arguments, "uint2 gid [[thread_position_in_grid]]"])
-        body = "\n".join(f"    {line}" for line in self.lines)
-        return f"// {self.description}\n{name}({signature}) {{\n{body}\n}}\n"
+        arguments = ["constant shared::Band &band [[buffer(0)]]"]
+        arguments += [f"texture2d<{kind}> {name} [[texture({n})]]" for n, (name, kind, _) in enumerate(self.textures)]
+        arguments.append("uint2 gid [[thread_position_in_grid]]")
+        return f"// {self.description}\n{msl.function(f'{msl.KERNEL} {self.function}', arguments, self.lines)}"
 
     def catalog(self):
         textures = ", ".join(source for _, _, source in self.textures)
-        return f"                Dispatch(function: \"{self.function}\", textures: [{textures}], grid: .scratch(0)),"
-
-
-def halves(values):
-    return ", ".join(f"{value}h" if "." in value or "e" in value else f"{value}.0h" for value in values)
-
-
-def sample(texture, offset):
-    place = "band.pixel(gid)" if texture == "MAIN" else "gid"
-    if offset == (0, 0):
-        return f"{texture}.read({place})"
-    return f"{texture}.sample(a4k::texel, float2({place}) + 0.5f, level(0), int2({offset[0]}, {offset[1]}))"
+        return f"                Dispatch(function: \"{self.function}\", textures: [{textures}], grid: {'.pairs' if self.rows == 2 else '.scratch(0)'}),"
 
 
 def port(name, path):
@@ -203,47 +242,51 @@ def port(name, path):
     slots = {"MAIN": ".input"}
     for n, layer in enumerate(layers[:-1]):
         slots.update({pass_.save: f".scratch({n % 2 * width + i})" for i, pass_ in enumerate(layer)})
+    scratch = 2 * width + len(sums)
     pending = []
     unread = set(summed)
     has_sums = False
     kernels = []
     for n, layer in enumerate(layers):
         is_last = layer is layers[-1]
-        kernel = Kernel(f"{name.lower()}_{n}", ", ".join(pass_.description for pass_ in layer), margin=len(layers) - 1 - n)
+        adds = bool(sums) and (len(layers) - 1 - n) % 2 == 0
+        kernel = Kernel(
+            f"{name.lower()}_{n}", ", ".join(pass_.description for pass_ in layer),
+            rows=1 if adds and len(sums) > 1 else 2, margin=len(layers) - 1 - n,
+        )
         kernels.append(kernel)
         inputs = list(dict.fromkeys(texture for texture, _ in layer[0].taps))
         for texture in inputs:
             if texture != "MAIN" and texture not in [pass_.save for pass_ in layers[n - 1]]:
                 layer[0].unsupported(f"read of {texture}, which is not of the layer before")
             kernel.bind(texture, "half", slots[texture])
-        for i, pass_ in enumerate(layer):
-            kernel.add(f"half4 r{i} = half4({halves(pass_.bias)});")
-        kernel.add("half4 t;")
-        for texture, offset in layer[0].taps:
-            texel = "t" if offset != (0, 0) else f"{texture}_0"
-            kernel.add(f"{'' if texel == 't' else 'const half4 '}{texel} = {sample(texture, offset)};")
-            for i, pass_ in enumerate(layer):
-                kernel.add_terms(f"r{i}", pass_.taps[texture, offset], texel)
-        if not is_last:
-            for i, pass_ in enumerate(layer):
-                kernel.bind(pass_.save, "half, access::write", slots[pass_.save])
-                kernel.add(f"{pass_.save}.write(r{i}, gid);")
+        kernel.convolve(layer)
+        # The variables of a row's results.
         results = {pass_.save: f"r{i}" for i, pass_ in enumerate(layer)}
+        if not is_last:
+            for pass_ in layer:
+                kernel.bind(pass_.save, "half, access::write", slots[pass_.save])
+                for row, place in enumerate(kernel.places):
+                    kernel.add(f"{pass_.save}.write({results[pass_.save]}_{row}, {place});")
         pending += [save for save in results if save in summed]
-        if sums and (len(layers) - 1 - n) % 2 == 0:
-            texels = {**{texture: f"{texture}_0" for texture in inputs}, **results}
+        if adds:
             for i, pass_ in enumerate(sums):
-                if has_sums:
-                    kernel.bind(f"sum{i}", "half" if is_last else "half, access::read_write", f".scratch({2 * width + i})")
-                    kernel.add(f"half4 s{i} = sum{i}.read(gid);")
-                else:
-                    kernel.bind(f"sum{i}", "half, access::write", f".scratch({2 * width + i})")
-                    kernel.add(f"half4 s{i} = half4({halves(pass_.bias)});")
-                for texture in pending:
-                    unread.discard(texture)
-                    kernel.add_terms(f"s{i}", pass_.taps[texture, (0, 0)], texels[texture])
-                if not is_last:
-                    kernel.add(f"sum{i}.write(s{i}, gid);")
+                kind = "half, access::write" if not has_sums else "half" if is_last else "half, access::read_write"
+                kernel.bind(f"sum{i}", kind, f".scratch({2 * width + i})")
+                for row, place in enumerate(kernel.places):
+                    kernel.add(f"float4 s{i}_{row} = float4({f'sum{i}.read({place})' if has_sums else halves(pass_.bias)});")
+            for texture in pending:
+                unread.discard(texture)
+                for row in range(kernel.rows):
+                    texel = f"{results[texture]}_{row}" if texture in results else f"{texture}_m{row + 1}"
+                    for part, (_, factor) in enumerate(parts(sums[0].taps[texture, (0, 0)])):
+                        kernel.add(f"t = {factor.format(texel)};")
+                        for i, pass_ in enumerate(sums):
+                            kernel.add_product(f"s{i}_{row}", parts(pass_.taps[texture, (0, 0)])[part][0], "t")
+            if not is_last:
+                for i in range(len(sums)):
+                    for row, place in enumerate(kernel.places):
+                        kernel.add(f"sum{i}.write(half4(s{i}_{row}), {place});")
             pending = []
             has_sums = True
         if is_last:
@@ -253,14 +296,15 @@ def port(name, path):
             kernel.bind("output", "float, access::write", ".output")
             if set(results) != (set(depth_to_space.channels) if depth_to_space else {"MAIN"}):
                 layer[0].unsupported("result")
-            if depth_to_space:
-                channels = [results[texture] for texture in depth_to_space.channels]
-                kernel.add(f"a4k::write_x2(output, MAIN, band.pixel(gid), half4x4({', '.join(channels)}));")
-            else:
-                kernel.add(f"output.write(float4({results['MAIN']}) + {sample('MAIN', (0, 0))}, band.pixel(gid));")
+            for row, place in enumerate(kernel.places):
+                pixel = f"band.pixel({place})"
+                if depth_to_space:
+                    channels = ", ".join(f"float4({results[texture]}_{row})" for texture in depth_to_space.channels)
+                    kernel.add(f"a4k::write_x2(output, MAIN, {pixel}, float4x4({channels}));")
+                else:
+                    kernel.add(f"output.write(float4({results['MAIN']}_{row}) + MAIN.read({pixel}), {pixel});")
     if unread:
         sums[0].unsupported(f"read of {sorted(unread)}, which no layer saves")
-    scratch = 2 * width + len(sums)
     entry = [
         "        Anime4KShader(",
         f"            name: \"{name}\", output: .{'doubled' if depth_to_space else 'input'},",

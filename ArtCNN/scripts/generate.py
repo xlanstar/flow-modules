@@ -20,11 +20,12 @@ Apple GPUs. Textures hold four channels each: mpv's tiles of one large texture r
 """
 
 import re
-import struct
 
 import artcnn
 import mpv_glsl
-from mpv_glsl import KERNEL, Pass, numbers
+import msl
+from mpv_glsl import Pass, numbers
+from msl import KERNEL, halves
 
 SOURCES = artcnn.ROOT / "Sources/ArtCNN"
 
@@ -258,18 +259,6 @@ def parse(path):
     return layers
 
 
-def half(value):
-    """The shortest literal of the half nearest to `value`."""
-    rounded = struct.unpack("e", struct.pack("e", value))[0]
-    text = next(text for text in (f"{rounded:.{digits}g}" for digits in range(1, 9))
-                if struct.unpack("e", struct.pack("e", float(text)))[0] == rounded)
-    return f"{text}h" if "." in text or "e" in text else f"{text}.0h"
-
-
-def halves(values):
-    return ", ".join(half(value) for value in values)
-
-
 def terms(sum_):
     """Adds the weights of a `Sum` to `r0`…"""
     lines = []
@@ -336,18 +325,12 @@ def kernel(function, layer, writes, margin):
             edges.append("}")
         parameters = ["constant shared::Band &band", *[f"{kind}{name}" for name, kind in reads]]
         parameters += [*[f"thread half4 &{result}" for result in results], "uint2 gid", "uint2 last"]
-        source = msl(f"[[gnu::noinline]] static void {function}_edges", parameters, edges) + "\n"
+        source = msl.function(f"[[gnu::noinline]] static void {function}_edges", parameters, edges) + "\n"
     if writes == ["output"]:
         body.append("artcnn::write_x2(output, band.pixel(gid), r0);")
     else:
         body += [f"{name}.write(max({result}, 0.0h), gid);" for name, result in zip(writes, results)]
-    return f"{source}// {', '.join(layer.descriptions)}\n{msl(f'{KERNEL} {function}', arguments, body)}"
-
-
-def msl(name, parameters, body):
-    separator = ",\n" + " " * (len(name) + 1)
-    lines = "\n".join(f"    {line}" for line in body)
-    return f"{name}({separator.join(parameters)}) {{\n{lines}\n}}\n"
+    return f"{source}// {', '.join(layer.descriptions)}\n{msl.function(f'{KERNEL} {function}', arguments, body)}"
 
 
 def port(name, path):

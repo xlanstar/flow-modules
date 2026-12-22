@@ -5,8 +5,6 @@ import re
 import urllib.parse
 import urllib.request
 
-# Before a generated kernel's name; see Kernels.h.
-KERNEL = "[[max_total_threads_per_threadgroup(shared::group_limit)]] kernel void"
 NUMBER = r"-?[0-9.]+(?:e-?[0-9]+)?"
 
 
