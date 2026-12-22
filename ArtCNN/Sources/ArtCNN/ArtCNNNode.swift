@@ -9,8 +9,6 @@ struct ArtCNNShader: Sendable {
     let variant: String
     /// Textures of `rgba16Float`.
     let scratchCount: Int
-    /// `DispatchList`'s.
-    let margin: Int
     /// The last kernel writes four pixels a thread.
     let dispatches: [Dispatch]
 }
@@ -25,7 +23,7 @@ final class ArtCNNNode: Metal4ShaderNode {
     init(shader: ArtCNNShader, host: ModuleHost, bandCount: Int? = nil) {
         self.shader = shader
         self.host = host
-        dispatches = DispatchList(shader.dispatches, margin: shader.margin, bandCount: bandCount)
+        dispatches = DispatchList(shader.dispatches, bandCount: bandCount)
         descriptor = NodeDescriptor(id: host.componentID(shader.name), hook: .plane(.luma))
     }
 

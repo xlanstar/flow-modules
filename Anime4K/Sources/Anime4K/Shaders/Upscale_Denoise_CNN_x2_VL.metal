@@ -15,7 +15,7 @@ using namespace metal;
                                                                                                    texture2d<half, access::write> sum1 [[texture(4)]],
                                                                                                    texture2d<half, access::write> sum2 [[texture(5)]],
                                                                                                    uint2 gid [[thread_position_in_grid]]) {
-    if (!band.place(gid, 6, 1)) { return; }
+    gid = band.place(gid, 6, 1);
     half4 r0_0 = half4(0.00791h, -0.0355h, 0.05722h, -0.1976h);
     half4 r1_0 = half4(0.01929h, -0.03363h, 0.082h, 0.00544h);
     half4 t;
@@ -89,7 +89,7 @@ using namespace metal;
                                                                                                    texture2d<half, access::write> conv2d_1_tf [[texture(2)]],
                                                                                                    texture2d<half, access::write> conv2d_1_tf1 [[texture(3)]],
                                                                                                    uint2 gid [[thread_position_in_grid]]) {
-    if (!band.place(gid, 5, 2)) { return; }
+    gid = band.place(gid, 5, 2);
     const uint2 below = gid + uint2(0, 1);
     half4 r0_0 = half4(-0.04407h, 0.1207h, -0.002234h, -0.2441h), r0_1 = half4(-0.04407h, 0.1207h, -0.002234h, -0.2441h);
     float4 both0 = 0.0f;
@@ -288,7 +288,7 @@ using namespace metal;
                                                                                                    texture2d<half, access::read_write> sum1 [[texture(5)]],
                                                                                                    texture2d<half, access::read_write> sum2 [[texture(6)]],
                                                                                                    uint2 gid [[thread_position_in_grid]]) {
-    if (!band.place(gid, 4, 1)) { return; }
+    gid = band.place(gid, 4, 1);
     half4 r0_0 = half4(-0.0792h, 0.001512h, 0.10016h, 0.01585h);
     half4 r1_0 = half4(0.01938h, -0.0504h, -0.005817h, -0.005997h);
     half4 t;
@@ -469,7 +469,7 @@ using namespace metal;
                                                                                                    texture2d<half, access::write> conv2d_3_tf [[texture(2)]],
                                                                                                    texture2d<half, access::write> conv2d_3_tf1 [[texture(3)]],
                                                                                                    uint2 gid [[thread_position_in_grid]]) {
-    if (!band.place(gid, 3, 2)) { return; }
+    gid = band.place(gid, 3, 2);
     const uint2 below = gid + uint2(0, 1);
     half4 r0_0 = half4(0.05246h, 0.10406h, -0.05957h, 0.00973h), r0_1 = half4(0.05246h, 0.10406h, -0.05957h, 0.00973h);
     float4 both0 = 0.0f;
@@ -668,7 +668,7 @@ using namespace metal;
                                                                                                    texture2d<half, access::read_write> sum1 [[texture(5)]],
                                                                                                    texture2d<half, access::read_write> sum2 [[texture(6)]],
                                                                                                    uint2 gid [[thread_position_in_grid]]) {
-    if (!band.place(gid, 2, 1)) { return; }
+    gid = band.place(gid, 2, 1);
     half4 r0_0 = half4(0.0891h, -0.02797h, -0.01065h, -0.08h);
     half4 r1_0 = half4(-0.0493h, -0.003357h, -0.03888h, 0.0761h);
     half4 t;
@@ -849,7 +849,7 @@ using namespace metal;
                                                                                                    texture2d<half, access::write> conv2d_5_tf [[texture(2)]],
                                                                                                    texture2d<half, access::write> conv2d_5_tf1 [[texture(3)]],
                                                                                                    uint2 gid [[thread_position_in_grid]]) {
-    if (!band.place(gid, 1, 2)) { return; }
+    gid = band.place(gid, 1, 2);
     const uint2 below = gid + uint2(0, 1);
     half4 r0_0 = half4(0.00959h, 0.0496h, -0.1525h, 0.004482h), r0_1 = half4(0.00959h, 0.0496h, -0.1525h, 0.004482h);
     float4 both0 = 0.0f;
@@ -1048,7 +1048,7 @@ using namespace metal;
                                                                                                    texture2d<float> MAIN [[texture(5)]],
                                                                                                    texture2d<float, access::write> output [[texture(6)]],
                                                                                                    uint2 gid [[thread_position_in_grid]]) {
-    if (!band.place(gid, 0, 1)) { return; }
+    gid = band.place(gid, 0, 1);
     half4 r0_0 = half4(-0.03638h, 0.02942h, 0.04437h, -0.04474h);
     half4 r1_0 = half4(-0.010605h, 0.054h, 0.00891h, 0.001195h);
     half4 t;

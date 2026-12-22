@@ -10,22 +10,16 @@ namespace shared {
 constant int group_limit = 256;
 
 /// The horizontal band of the picture a kernel runs on, as rows of the scratch textures: row 0 is the picture's `origin`,
-/// and those from `first` to `end` belong to the band. `DispatchList` writes it.
+/// and the band starts at `first`. `DispatchList` writes it, and dispatches the rows a kernel computes.
 struct Band {
-    ushort origin;
-    ushort first;
-    ushort end;
-    /// Of the scratch textures.
-    ushort height;
+    uint origin;
+    uint first;
     /// `Metal4NodeTexture.multiplier` of the input.
     float multiplier;
 
-    /// Moves `gid`, of a grid with a thread for each `rows` rows, to its first row; false past the last. `margin`: the
-    /// rows beyond the band's that later kernels read.
-    bool place(thread uint2 &gid, uint margin, uint rows = 1) const constant {
-        // From an even row on: pairs of rows are the same for every number of bands.
-        gid.y = rows * gid.y + (metal::max(uint(first), margin) - margin) / 2 * 2;
-        return gid.y < metal::min(end + margin, uint(height));
+    /// The first of a thread's `rows` rows, of a kernel that starts `margin` rows above the band: `Band.rows` in Swift.
+    uint2 place(uint2 gid, uint margin, uint rows = 1) const constant {
+        return uint2(gid.x, rows * gid.y + (metal::max(first, margin) - margin) / 2 * 2);
     }
 
     /// The picture's pixel at a place in the scratch textures.

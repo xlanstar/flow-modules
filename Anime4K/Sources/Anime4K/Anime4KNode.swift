@@ -11,7 +11,7 @@ final class Anime4KNode: Metal4ShaderNode {
     init(shader: Anime4KShader, host: ModuleHost, bandCount: Int? = nil) {
         self.shader = shader
         self.host = host
-        dispatches = DispatchList(shader.dispatches, margin: shader.margin, bandCount: bandCount)
+        dispatches = DispatchList(shader.dispatches, bandCount: bandCount)
         descriptor = NodeDescriptor(
             id: host.componentID(shader.id), hook: shader.hook, bindings: shader.binding.map { [$0] } ?? [], savedTexture: shader.savedTexture
         )

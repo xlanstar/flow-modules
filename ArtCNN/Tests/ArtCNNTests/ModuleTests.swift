@@ -73,7 +73,7 @@ struct ModuleTests {
     }
 
     @Test(.requiresMetal4, arguments: ArtCNNShader.all) func bandsChangeNothing(_ shader: ArtCNNShader) throws {
-        try expectSameInBands(margin: shader.margin, shader.name) { picture, bandCount in
+        try expectSameInBands(margin: #require(shader.dispatches[0].margin), shader.name) { picture, bandCount in
             try bandedNode(shader, bandCount: bandCount).render(
                 picture, scaledSize: PixelSize(width: 2 * picture.width, height: 2 * picture.height)
             )

@@ -173,8 +173,9 @@ class Kernel:
         self.function = function
         self.description = description
         self.rows = rows
+        self.margin = margin
         self.textures = []
-        self.lines = [f"if (!band.place(gid, {margin}, {rows})) {{ return; }}"]
+        self.lines = [f"gid = band.place(gid, {margin}, {rows});"]
         # Where it writes each row. Metal ignores writes below the last row of an odd picture.
         self.places = ["gid", "below"][:rows]
         if rows == 2:
@@ -229,7 +230,7 @@ class Kernel:
 
     def catalog(self):
         textures = ", ".join(source for _, _, source in self.textures)
-        return f"                Dispatch(function: \"{self.function}\", textures: [{textures}], grid: {'.pairs' if self.rows == 2 else '.scratch(0)'}),"
+        return f"                Dispatch(function: \"{self.function}\", textures: [{textures}], margin: {self.margin}, rows: {self.rows}),"
 
 
 def port(name, path):
@@ -308,7 +309,7 @@ def port(name, path):
     entry = [
         "        Anime4KShader(",
         f"            name: \"{name}\", output: .{'doubled' if depth_to_space else 'input'},",
-        f"            scratch: Array(repeating: .rgba16Float, count: {scratch}), margin: {len(layers) - 1},",
+        f"            scratch: Array(repeating: .rgba16Float, count: {scratch}),",
         "            dispatches: [",
         *[kernel.catalog() for kernel in kernels],
         "            ]",

@@ -12,8 +12,6 @@ struct Anime4KShader: Sendable {
     var savedTexture: String?
     /// `DispatchList.scratch`'s formats.
     var scratch: [TextureFormat] = []
-    /// `DispatchList`'s, of a CNN.
-    var margin: Int?
     let dispatches: [Dispatch]
 
     var id: String { hook == .preKernel ? "\(name).pre-kernel" : name }
@@ -24,16 +22,16 @@ struct Anime4KShader: Sendable {
     private static let handwritten = [
         Anime4KShader(name: "Clamp_Highlights", outputFormat: .r16Float, savedTexture: statistics, scratch: [.r16Float], dispatches: [
             Dispatch(function: "clamp_highlights_0", textures: [.input, .scratch(0)]),
-            Dispatch(function: "clamp_highlights_1", textures: [.scratch(0), .output], grid: .output),
+            Dispatch(function: "clamp_highlights_1", textures: [.scratch(0), .output]),
         ]),
         Anime4KShader(name: "Clamp_Highlights", hook: .preKernel, binding: statistics, dispatches: [
-            Dispatch(function: "clamp_highlights_2", textures: [.input, .binding, .output], grid: .output),
+            Dispatch(function: "clamp_highlights_2", textures: [.input, .binding, .output]),
         ]),
         Anime4KShader(name: "AutoDownscalePre_x2", output: .reduced(divisor: 1), dispatches: [
-            Dispatch(function: "resample", textures: [.input, .output], grid: .output),
+            Dispatch(function: "resample", textures: [.input, .output]),
         ]),
         Anime4KShader(name: "AutoDownscalePre_x4", output: .reduced(divisor: 2), dispatches: [
-            Dispatch(function: "resample", textures: [.input, .output], grid: .output),
+            Dispatch(function: "resample", textures: [.input, .output]),
         ]),
     ]
     private static let statistics = "STATSMAX"

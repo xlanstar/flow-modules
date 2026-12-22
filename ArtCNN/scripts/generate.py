@@ -304,7 +304,7 @@ def kernel(function, layer, writes, margin):
     places = ["const uint2 pixel = band.pixel(gid);", "const float2 position = float2(gid) + 0.5f;"]
     places = [place for place, names in zip(places, ({"LUMA"}, set(sum_.weights) - {"LUMA"})) if names & set(sum_.weights)]
 
-    body = [f"if (!band.place(gid, {margin})) {{ return; }}", *places]
+    body = [f"gid = band.place(gid, {margin});", *places]
     body += [f"half4 {result} = half4({halves(sum_.bias[4 * n:4 * n + 4])});" for n, result in enumerate(results)]
     body += temporaries + terms(sum_)
     source = ""
@@ -350,12 +350,12 @@ def port(name, path):
         is_last = layer is layers[-1]
         kernels.append(kernel(function, layer, ["output"] if is_last else writes, margins[n]))
         bound = ", ".join(reads + ([".output"] if is_last else textures[layer.convolution.save]))
-        dispatches.append(f"                Dispatch(function: \"{function}\", textures: [{bound}], grid: .scratch(0)),")
+        dispatches.append(f"                Dispatch(function: \"{function}\", textures: [{bound}], margin: {margins[n]}),")
     network, _, variant = name.partition("_")
     entry = [
         "        ArtCNNShader(",
         f"            name: \"{name}\", quality: \"{artcnn.QUALITIES[network]}\", variant: \"{artcnn.VARIANTS[variant]}\",",
-        f"            scratchCount: {2 * count}, margin: {margins[0]},",
+        f"            scratchCount: {2 * count},",
         "            dispatches: [",
         *dispatches,
         "            ]",
