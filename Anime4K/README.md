@@ -1,46 +1,33 @@
-# Anime4K for Flow
+# Anime4K
 
-[Flow](https://flow.lanstar.dev) 的第三方模組（`dev.lanstar.anime4k`）：把 [Anime4K](https://github.com/bloc97/Anime4K) v4.0.1（commit `4029bf7`，MIT）的 mpv GLSL 改寫成 Metal Shading Language，以 Display Graph 節點（`display.node.metal4`）執行。啟用即套用 Anime4K 的 Mode A（HQ）：Clamp_Highlights → Restore_CNN_VL → Upscale_CNN_x2_VL → AutoDownscalePre_x2 → AutoDownscalePre_x4 → Upscale_CNN_x2_M；沒有設定，之後加模式選擇。
+[Flow](https://flow.lanstar.dev) 的模組（`dev.lanstar.anime4k`）：還原並放大動畫。把 [Anime4K](https://github.com/bloc97/Anime4K) v4.0.1 的 mpv shader 改寫成 Metal，與 mpv 的輸出比對，PSNR 在 60 dB 以上。
 
-## 內容
+## 使用
 
-- `Shaders/`：每個 CNN shader 一個 `.metal`（由 `scripts/generate.py` 產生，權重為常數、算術 float、中間紋理 `rgba16Float` 同 mpv），`ClampHighlights.metal`、`Resample.metal`（AutoDownscalePre）為手寫，`Anime4K.h` 為共用的取樣；SDK 的 `FlowModuleShaders` 編成 `Anime4K.metallib`。每個 pass 一個 kernel：讀的紋理在 texture 0 起，輸出在其後，一個 thread 寫一個像素。
-- `Sources/Anime4K/Catalog.swift`（產生）：每個 shader 的 pass、`//!HOOK`、讀的紋理、`//!SAVE`、輸出尺寸（`//!WIDTH`／`//!HEIGHT`）與 `//!WHEN`，以及官方模式（A、B、C、A+A、B+B、C+A，HQ 與 Fast）。
-- `scripts/anime4k.py`：來源版本、各檔的 SHA-256 與模式；原始 `.glsl` 下載到 `tmp/`，不提交。
+在 `render.display-nodes` 加入 Anime4K（`dev.lanstar.anime4k.mode`），參數為：
 
-涵蓋官方模式用到的 23 個 shader：`Clamp_Highlights`、`Restore_CNN_{S,M,L,VL,UL}`、`Restore_CNN_Soft_{S,M,L,VL,UL}`、`Upscale_CNN_x2_{S,M,L,VL,UL}`、`Upscale_Denoise_CNN_x2_{S,M,L,VL,UL}`、`AutoDownscalePre_x2`、`AutoDownscalePre_x4`。
+| 參數 | 值 |
+| --- | --- |
+| `mode` | `A`（預設，模糊或壓縮痕跡明顯，如多數 1080p 動畫）、`B`（輕微模糊、有振鈴或鋸齒，如多數 720p 動畫）、`C`（幾乎沒有劣化）；`A+A`、`B+B`、`C+A` 放大後再還原一次，更銳利，只適合放大 2 倍以上 |
+| `quality` | `HQ`（預設）、`Fast` |
 
-## 安裝與建置
+即 Anime4K [官方的 12 種組合](https://github.com/bloc97/Anime4K/blob/v4.0.1/GLSL_Instructions.md)。可加入多次，各自獨立。畫面不需放大時只還原。1080p 放大到 2160p 每幀的 GPU 時間（M4 Max）：HQ 為 3～9 ms，Fast 為 1～4 ms。
 
-需要 Apple Silicon、macOS 26、Swift 6.2，以及支援 `display.node.metal4` 的 Flow 與 `flow-module`（SDK 0.3.0 以上，`flow-module --version`）。
+## 開發
 
-```sh
-flow-module build            # → .build/flow-module/dev.lanstar.anime4k-0.1.0.flowmodule（含 Anime4K.metallib）
-flow-module verify .build/flow-module/dev.lanstar.anime4k-0.1.0.flowmodule
-flow-module install .build/flow-module/dev.lanstar.anime4k-0.1.0.flowmodule   # 或在 Finder 開啟
-```
-
-## 節點
-
-每個 shader 一個節點，依模式順序註冊，同 mpv 的 `glsl-shaders`；Mode A 共 7 個（Clamp_Highlights 在 `main` 與 `pre-kernel` 各一個）。shader 的每個 pass 是節點內的一次 dispatch，中間結果放在 Flow 配置的 scratch 紋理（不再被讀的由後面的 pass 重用，如 Restore_CNN_UL 的 24 張只要 15 張）。`configure` 依 `//!WHEN`、`//!WIDTH`／`//!HEIGHT` 決定輸出或略過（如 1x 時不放大）；Clamp_Highlights 的 STATSMAX 以 `savedTexture` 存成 `dev.lanstar.anime4k.Clamp_Highlights.STATSMAX`，`pre-kernel` 的節點以 `bindings` 讀取。入口在 `Sources/Anime4K/Anime4KModule.swift`，節點在 `Anime4KShaderNode.swift`。
-
-## 驗證
+需要 Apple Silicon、macOS 26、Swift 6.2 與 Metal Toolchain。SDK 0.3.0 發行前只能以 Flow 的 checkout 建置，並使用由該 checkout 建置的 `flow-module`：
 
 ```sh
-scripts/generate.py          # 重新產生 Shaders/ 與 Catalog.swift
-scripts/make-goldens.py      # mpv 的參考輸出寫到 goldens/（不提交；需 mpv、ffmpeg）
-swift test
+export FLOW_SDK=<Flow 的 checkout>/Packages/ModuleSDK   # 不設時使用已發行的 flow-module-sdk
+scripts/make-goldens.py      # mpv 的參考輸出（需 mpv、ffmpeg）；沒有時略過與 mpv 的比對
+swift test                   # 較快：swift test -c release -Xswiftc -enable-testing
+swift run Anime4KBenchmark   # 各模式每幀的 GPU 時間；參數為來源高度、輸出高度、幀數
+flow-module build && flow-module verify && flow-module test
 ```
 
-- `GoldenTests`：以一般 Metal compute 依 mpv 的 hook 順序執行 kernel，與 mpv gpu-next 對同一張圖的 16-bit 截圖比對 R'G'B' 的 PSNR（門檻 40 dB）：每個 shader 單獨、每個官方模式在 1x、1.5x、2x、3x、4x。
-- `NodeGoldenTests`：模組的節點經 `FlowModuleSDKTesting` 的 `TestHost` 依 Flow 的規則在 GPU 執行；Mode A 的每個 shader 與整個模式（1x～4x）同樣與 mpv 比對。
-- `ModuleTests`：註冊順序、descriptor、`configure` 的略過與尺寸、`encode` 不配置記憶體、停用後釋放。
-
-沒有 `goldens/` 時略過與 mpv 比對的測試。
-
-## 依賴
-
-`Dependencies/flow-module-sdk` 是指到 `../flow/Packages/ModuleSDK` 的 symlink（同 SDK 文件「以本機的 SDK 開發」），`flow-module-sdk` 發行含 scratch 紋理的版本後改為其 URL。
+- `scripts/generate.py` 由 GLSL 產生 `Sources/Anime4K/Shaders/` 的 CNN 與 `Catalog.swift`；合併 pass 的規則見其開頭。`ClampHighlights.metal` 與 `Resample.metal`（AutoDownscalePre）為手寫。
+- 每個 shader 在每個 hook 為一個節點，順序同 mpv 的 `glsl-shaders`；依輸出尺寸不需要的由 `configure` 略過。
+- 只收錄官方組合用到的 shader；其他大小（L、UL 等）不在內，要加時列入 `scripts/anime4k.py` 的 `FILES` 與 `_modes`。
 
 ## 授權
 

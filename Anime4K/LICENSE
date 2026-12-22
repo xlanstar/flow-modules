@@ -22,7 +22,7 @@ SOFTWARE.
 
 --------------------------------------------------------------------------------
 
-Shaders/ and Sources/Anime4K/Catalog.swift are derived from Anime4K v4.0.1
+Sources/Anime4K/Shaders/ and Sources/Anime4K/Catalog.swift are derived from Anime4K v4.0.1
 (https://github.com/bloc97/Anime4K), whose CNN and Clamp_Highlights shaders
 carry this notice:
 
