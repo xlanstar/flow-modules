@@ -31,6 +31,7 @@ let package = Package(
             exclude: ["Shaders"],
             plugins: [.plugin(name: "FlowMetalLibrary", package: sdkName)]
         ),
+        .executableTarget(name: "Anime4KBenchmark", dependencies: ["Anime4K", flowModuleSDK]),
         .testTarget(name: "Anime4KTests", dependencies: ["Anime4K", .product(name: "FlowModuleSDKTesting", package: sdkName)]),
     ],
     swiftLanguageModes: [.v6]
