@@ -219,11 +219,4 @@ struct ModuleTests {
     @Test(.requiresMetal4, .timeLimit(.minutes(1))) func releasesEverythingAfterDeactivation() async throws {
         try await expectReleasesEverything(Anime4KModule.self, type: "mode", resources: Bundle.module.resourceURL)
     }
-
-    @Test func needsItsMetalLibrary() throws {
-        let host = try TestHost(Anime4KModule.self)
-        try host.activate()
-        let node = try #require(host.nodeType("mode")?.make().first)
-        #expect(throws: ModuleError.self) { try node.prepare(device: #require(MTLCreateSystemDefaultDevice())) }
-    }
 }

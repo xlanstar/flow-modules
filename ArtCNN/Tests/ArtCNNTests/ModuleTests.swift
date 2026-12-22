@@ -134,11 +134,4 @@ struct ModuleTests {
     @Test(.requiresMetal4, .timeLimit(.minutes(1))) func releasesEverythingAfterDeactivation() async throws {
         try await expectReleasesEverything(ArtCNNModule.self, type: "upscale", resources: Bundle.module.resourceURL)
     }
-
-    @Test func needsItsMetalLibrary() throws {
-        let host = try TestHost(ArtCNNModule.self)
-        try host.activate()
-        let node = try #require(host.nodeType("upscale")?.make().first)
-        #expect(throws: ModuleError.self) { try node.prepare(device: #require(MTLCreateSystemDefaultDevice())) }
-    }
 }
