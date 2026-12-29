@@ -1,6 +1,6 @@
 # Flow Modules
 
-Flow 的官方模組，每個資料夾一個模組，各有自己的 package、`flowmodule.json`、`LICENSE` 與版本。設計見 Flow repository 的 `roadmap/architecture.md#官方模組`，SDK 見其 `docs/module-sdk.md`。
+Flow 的官方模組，每個資料夾一個模組，各有自己的 package、`flowmodule.json`、`LICENSE` 與版本。設計見 Flow repository 的 `docs/architecture/modules.md#官方模組`，SDK 見其 `docs/module-sdk.md`。
 
 ## Conventions
 

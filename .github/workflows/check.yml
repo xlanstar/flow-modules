@@ -1,5 +1,6 @@
 # Runs scripts/check.sh for every module on every pull request and push to main, and weekly against Flow's main, so that a
-# change of its SDK or ABI that breaks a module shows before Flow is released.
+# change of its SDK or ABI that breaks a module shows before Flow is released; and against the released SDK, which the
+# modules are published with.
 # The hosted runners have no Metal 4 GPU: what runs shaders, such as the comparison with mpv, is skipped there and runs
 # locally, so the goldens are not committed.
 name: Check
@@ -28,8 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Add `released` once flow-module-sdk and flow-module 0.3.0 are out; until then it cannot resolve.
-        sdk: [main]
+        sdk: [main, released]
     steps:
       - uses: actions/checkout@v7
         with:

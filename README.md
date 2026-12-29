@@ -10,12 +10,18 @@
 ## 開發
 
 ```sh
-export FLOW_SDK=<Flow 的 checkout>/Packages/ModuleSDK   # 以該 checkout 的 SDK 與 flow-module；不設時用已發行的（0.3.0 起）
+export FLOW_SDK=<Flow 的 checkout>/Packages/ModuleSDK   # 以該 checkout 的 SDK 與 flow-module；不設時用已發行的
 scripts/check.sh             # 全部模組，或指定資料夾，如 scripts/check.sh Anime4K
 scripts/check.sh --benchmark # 只量每幀的 GPU 時間與中間紋理
 ```
 
-CI 對每個 pull request、`main` 的 push 與每週對 Flow 的 `main` 執行同一個腳本。其 runner 沒有 Metal 4 GPU，執行 shader 的測試（含與 mpv 的比對）只在本機執行，提交前先在本機跑過；略過的項目列在最後。
+CI 對每個 pull request、`main` 的 push 與每週以 Flow 的 `main` 與已發行的 SDK 各執行一次同一個腳本。其 runner 沒有 Metal 4 GPU，執行 shader 的測試（含與 mpv 的比對）只在本機執行，提交前先在本機跑過；略過的項目列在最後。
+
+## 發行
+
+1. 更新模組的 `flowmodule.json` 的 `version`，跑過 `scripts/check.sh`。
+2. 在乾淨的 checkout 以已發行的 SDK 與 `flow-module` 執行 `flow-module build`，附到 tag `<模組>-v<version>` 的 release；`.dSYM` 自行保存。
+3. 在 Flow 的 `community/modules.json` 更新該模組並部署官網，使用者才看得到新版本。
 
 ## 授權
 

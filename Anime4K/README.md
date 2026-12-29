@@ -4,7 +4,7 @@
 
 ## 使用
 
-在 `render.display-nodes` 加入 Anime4K（`dev.lanstar.anime4k.mode`），參數為：
+在 Flow 0.2.0 以上的「設定 › 模組」從 Community Modules 安裝，再到「設定 › 處理」的「後處理」清單加入 Anime4K（即 `render.display-nodes` 的 `dev.lanstar.anime4k.mode`）。參數為：
 
 | 參數 | 值 |
 | --- | --- |
@@ -15,7 +15,7 @@
 
 ## 開發
 
-需要 Apple Silicon、macOS 26、Swift 6.2 與 Metal Toolchain。SDK 0.3.0 發行前只能以 Flow 的 checkout 建置；全部檢查見[根目錄的 README](../README.md#開發)。
+需要 Apple Silicon、macOS 26、Swift 6.2 與 Metal Toolchain。全部檢查見[根目錄的 README](../README.md#開發)。
 
 ```sh
 export FLOW_SDK=<Flow 的 checkout>/Packages/ModuleSDK   # 不設時使用已發行的 flow-module-sdk
