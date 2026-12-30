@@ -6,6 +6,7 @@
 | --- | --- | --- | --- |
 | [Anime4K](Anime4K/) | `dev.lanstar.anime4k` | 動畫的還原與放大 | MIT |
 | [ArtCNN](ArtCNN/) | `dev.lanstar.artcnn` | 動畫與插畫的亮度放大 | MIT |
+| [k7 Anime](K7Anime/) | `dev.lanstar.k7anime` | 線條清晰的現代動畫的放大 | MIT |
 
 ## 開發
 

@@ -1,0 +1,9 @@
+{
+  "id": "dev.lanstar.k7anime",
+  "name": "k7 Anime",
+  "version": "0.1.0",
+  "abi": 0,
+  "requires": ["node.type", "display.node", "display.node.metal4"],
+  "license": "MIT",
+  "repository": "https://github.com/xlanstar/flow-modules"
+}
