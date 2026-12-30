@@ -1,0 +1,89 @@
+This module's own parts are under two licenses (SPDX: MIT AND CC-BY-NC-4.0):
+
+- The weights, that is the numbers in Sources/Ani4K/Shaders/*.metal and in the
+  metallib built from them: CC BY-NC 4.0, NOT for commercial use (1).
+- The code: MIT, by xlanstar (2), and the ArtCNN architecture and shaders it is
+  derived from, by Joao Chrisostomo (3).
+
+It also contains flow-module-sdk, under the Apache License 2.0 (4).
+
+The module as a whole, built or in source, contains the weights: it may not be
+used for commercial purposes.
+
+--------------------------------------------------------------------------------
+(1) Weights
+
+"Ani4K v2 ArtCNN" (Ani4Kv2_ArtCNN_C4F32_i2) and "AniSD ArtCNN"
+(AniSD_ArtCNN_C4F32_i4) by Sirosky, from Upscale-Hub:
+https://github.com/Sirosky/Upscale-Hub/releases/tag/Ani4k-v2-ArtCNN
+https://github.com/Sirosky/Upscale-Hub/releases/tag/AniSD-ArtCNN
+
+Licensed under the Creative Commons Attribution-NonCommercial 4.0 International
+Public License (CC BY-NC 4.0):
+https://creativecommons.org/licenses/by-nc/4.0/legalcode
+
+Changes: scripts/generate.py converted the weights of the GLSL shaders to Metal
+constants in half precision, and multiplied those of layers it merges. Sirosky
+does not endorse this module. The weights come as they are, without warranties
+of any kind; see section 5 of the license.
+
+--------------------------------------------------------------------------------
+(2) This module's code
+
+MIT License
+
+Copyright (c) 2026 xlanstar
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--------------------------------------------------------------------------------
+(3) ArtCNN
+
+Sources/Ani4K/Shaders/ and Sources/Ani4K/Catalog.swift are derived from Sirosky's
+shaders in the ArtCNN architecture (https://github.com/Artoriuz/ArtCNN), which
+carry this notice:
+
+MIT License
+
+Copyright (c) 2024 Joao Chrisostomo
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--------------------------------------------------------------------------------
+(4) flow-module-sdk
+
+The built module contains flow-module-sdk (https://github.com/xlanstar/flow-module-sdk),
+Copyright 2026 xlanstar, under the Apache License 2.0: its notice and license are in
+LICENSE.txt.
