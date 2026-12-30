@@ -70,7 +70,10 @@ trap 'rm -f "$log"' EXIT
 # The module's uncommitted changes and untracked files.
 changes() {
     git diff HEAD -- "$1"
-    git ls-files -z --others --exclude-standard -- "$1" | xargs -0 shasum
+    # A new module's symlinks to folders of Shared/ are files to git, but not to shasum.
+    git ls-files -z --others --exclude-standard -- "$1" | while IFS= read -r -d '' file; do
+        if [[ -L $file ]]; then echo "$file -> $(readlink "$file")"; else shasum "$file"; fi
+    done
 }
 
 for module in "${modules[@]}"; do

@@ -1,5 +1,7 @@
 .build/
 .swiftpm/
+# CI tests with the newest released SDK.
+Package.resolved
 .DS_Store
 __pycache__/
 # Downloaded shaders and mpv's reference pictures (each module's scripts).
