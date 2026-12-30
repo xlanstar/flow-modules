@@ -9,6 +9,7 @@
 | [ArtCNN](ArtCNN/) | `dev.lanstar.artcnn` | 動畫與插畫的亮度放大 | MIT |
 | [FSRCNNX](FSRCNNX/) | `dev.lanstar.fsrcnnx` | 實拍與動畫的亮度放大 | LGPL-3.0-or-later |
 | [k7 Anime](K7Anime/) | `dev.lanstar.k7anime` | 線條清晰的現代動畫的放大 | MIT |
+| [NNEDI3](NNEDI3/) | `dev.lanstar.nnedi3` | 亮度放大，邊緣平滑而少鋸齒 | GPL-3.0-or-later |
 
 ## 開發
 

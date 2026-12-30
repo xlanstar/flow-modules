@@ -1,0 +1,9 @@
+{
+  "id": "dev.lanstar.nnedi3",
+  "name": "NNEDI3",
+  "version": "0.1.0",
+  "abi": 0,
+  "requires": ["node.type", "display.node", "display.node.metal4", "display.node.state"],
+  "license": "GPL-3.0-or-later",
+  "repository": "https://github.com/xlanstar/flow-modules"
+}
