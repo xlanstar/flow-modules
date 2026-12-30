@@ -2,10 +2,10 @@
 
 [Flow](https://flow.lanstar.dev) 的官方模組：由 Flow 維護、不隨 App 出貨，以[模組 SDK](https://flow.lanstar.dev/docs/module-sdk) 開發，經「設定 › 模組」的 Community Modules 安裝。
 
-| 模組 | id | 說明 |
-| --- | --- | --- |
-| [Anime4K](Anime4K/) | `dev.lanstar.anime4k` | 動畫的還原與放大 |
-| [ArtCNN](ArtCNN/) | `dev.lanstar.artcnn` | 動畫與插畫的亮度放大 |
+| 模組 | id | 說明 | 授權 |
+| --- | --- | --- | --- |
+| [Anime4K](Anime4K/) | `dev.lanstar.anime4k` | 動畫的還原與放大 | MIT |
+| [ArtCNN](ArtCNN/) | `dev.lanstar.artcnn` | 動畫與插畫的亮度放大 | MIT |
 
 ## 開發
 
@@ -25,4 +25,4 @@ CI 對每個 pull request、`main` 的 push 與每週以 Flow 的 `main` 與已�
 
 ## 授權
 
-MIT，見 [LICENSE](LICENSE)；各模組另見其資料夾的 `LICENSE`（含第三方的聲明）。
+除[上表](#flow-modules)另有註明的模組外為 MIT，見 [LICENSE](LICENSE)；各模組見其資料夾的 `LICENSE`（含第三方的聲明）與 `LICENSE.txt`（建置時連結的 `flow-module-sdk`，Apache-2.0）。

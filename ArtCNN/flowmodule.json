@@ -1,7 +1,7 @@
 {
   "id": "dev.lanstar.artcnn",
   "name": "ArtCNN",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "abi": 0,
   "requires": ["node.type", "display.node", "display.node.metal4"],
   "license": "MIT",

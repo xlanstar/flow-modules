@@ -51,3 +51,9 @@ SOFTWARE.
 
 Anime4K_AutoDownscalePre_x2 and _x4 are in the public domain (The Unlicense,
 https://unlicense.org).
+
+--------------------------------------------------------------------------------
+
+The built module contains flow-module-sdk (https://github.com/xlanstar/flow-module-sdk),
+Copyright 2026 xlanstar, under the Apache License 2.0: its notice and license are in
+LICENSE.txt.

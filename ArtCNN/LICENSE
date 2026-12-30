@@ -48,3 +48,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+--------------------------------------------------------------------------------
+
+The built module contains flow-module-sdk (https://github.com/xlanstar/flow-module-sdk),
+Copyright 2026 xlanstar, under the Apache License 2.0: its notice and license are in
+LICENSE.txt.
