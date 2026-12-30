@@ -1,0 +1,9 @@
+{
+  "id": "dev.lanstar.drba",
+  "name": "DRBA",
+  "version": "0.1.0",
+  "abi": 0,
+  "requires": ["node.type", "frame.node", "frame.node.metal4", "frame.node.window"],
+  "license": "MIT",
+  "repository": "https://github.com/xlanstar/flow-modules"
+}
