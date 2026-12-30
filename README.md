@@ -7,6 +7,7 @@
 | [Ani4K & AniSD](Ani4K/) | `dev.lanstar.ani4k` | 動畫的亮度放大；不在 Community Modules，須自行安裝 | MIT；權重為 CC BY-NC 4.0，**不可用於商業用途** |
 | [Anime4K](Anime4K/) | `dev.lanstar.anime4k` | 動畫的還原與放大 | MIT |
 | [ArtCNN](ArtCNN/) | `dev.lanstar.artcnn` | 動畫與插畫的亮度放大 | MIT |
+| [FSRCNNX](FSRCNNX/) | `dev.lanstar.fsrcnnx` | 實拍與動畫的亮度放大 | LGPL-3.0-or-later |
 | [k7 Anime](K7Anime/) | `dev.lanstar.k7anime` | 線條清晰的現代動畫的放大 | MIT |
 
 ## 開發

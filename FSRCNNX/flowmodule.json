@@ -1,0 +1,9 @@
+{
+  "id": "dev.lanstar.fsrcnnx",
+  "name": "FSRCNNX",
+  "version": "0.1.0",
+  "abi": 0,
+  "requires": ["node.type", "display.node", "display.node.metal4"],
+  "license": "LGPL-3.0-or-later",
+  "repository": "https://github.com/xlanstar/flow-modules"
+}
