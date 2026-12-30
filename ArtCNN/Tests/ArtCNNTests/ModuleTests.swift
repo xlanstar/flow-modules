@@ -183,6 +183,6 @@ private final class BandedModule: FlowModule {
     }
 
     func activate(_ components: ComponentRegistry) throws {
-        for shader in ArtCNNShader.all { try components.register(ArtCNNNode(shader: shader, host: host, bandCount: Self.bandCount)) }
+        for shader in ArtCNNShader.all { try components.register(DoublingNode(shader: shader, host: host, bandCount: Self.bandCount)) }
     }
 }

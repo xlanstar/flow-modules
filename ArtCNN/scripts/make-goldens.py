@@ -3,47 +3,16 @@
 
   scripts/make-goldens.py [--filter REGEX]
 
-Writes goldens/ (not committed): the sources, and what Shared/scripts/mpv_goldens.py does for each case. The sources are
-full-range 4:2:0 without color (.y4m), so that mpv's R, G, and B are the luma; <id>.luma is their luma plane, raw and
-little-endian. Cases: each shader at 2x of 8 and 10 bits, and each quality at 1.5x, 3x, an odd size, of an odd source, and of tiny
-ones.
+Writes goldens/ (not committed): the sources of Shared/scripts/luma_goldens.py, and what Shared/scripts/mpv_goldens.py
+does for each case. Cases: each shader at 2x of 8 and 10 bits, and each quality at 1.5x, 3x, an odd size, of an odd
+source, and of tiny ones.
 """
-
-import array
-import random
 
 import artcnn
 import mpv_goldens
+from luma_goldens import HEIGHT, ODD_SIZE, ODD_SOURCE, TINY, WIDTH, make_sources
 
 GOLDENS = artcnn.ROOT / "goldens"
-WIDTH, HEIGHT = 384, 216
-# So small that a pixel is at several edges; mpv's window is at least 258 pixels wide, so it scales them up.
-TINY = {(1, 1): 320, (2, 1): 320, (1, 2): 320, (5, 4): 64}
-# Both axes odd, the output at the source's aspect.
-ODD_SOURCE = (387, 219)
-ODD_SIZE = (1019, 573)
-
-
-def make_sources():
-    sources = {}
-    for name, bits, (width, height) in (("8bit", 8, (WIDTH, HEIGHT)), ("10bit", 10, (WIDTH, HEIGHT)), ("odd", 8, ODD_SOURCE)):
-        # Sharp synthetic edges and text beside fractal detail, scaled down so that it uses all 10 bits.
-        left = width // 2
-        picture = (f"testsrc2=s={width}x{height},crop={left}:{height}:0:0:exact=1,format=gray16le[a];"
-                   f"mandelbrot=s={2 * (width - left)}x{2 * height},format=gray16le,scale={width - left}:{height}:flags=area[b];"
-                   "[a][b]hstack,format=gray16le")
-        gray = array.array("H", mpv_goldens.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", picture, "-frames:v", "1", "-f", "rawvideo", "-"]))
-        # From black to white, where the shaders clamp.
-        black, white = min(gray), max(gray)
-        path = GOLDENS / f"source-{name}.y4m"
-        mpv_goldens.write_gray(path, [round((value - black) / (white - black) * (2**bits - 1)) for value in gray], (width, height), bits)
-        sources[f"source-{name}"] = (path, (width, height))
-    for width, height in TINY:
-        path = GOLDENS / f"source-{width}x{height}.y4m"
-        noise = random.Random(1)
-        mpv_goldens.write_gray(path, [noise.randrange(256) for _ in range(width * height)], (width, height))
-        sources[path.stem] = (path, (width, height))
-    return sources
 
 
 def cases():
@@ -62,4 +31,4 @@ def cases():
 
 
 if __name__ == "__main__":
-    mpv_goldens.make(GOLDENS, __doc__, make_sources, cases())
+    mpv_goldens.make(GOLDENS, __doc__, lambda: make_sources(GOLDENS), cases())

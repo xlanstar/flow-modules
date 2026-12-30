@@ -36,6 +36,6 @@ struct ArtCNNUpscaleType: NodeType {
     func make(_ arguments: [String: PropertyValue]) throws -> [any RenderNode] {
         let shader = ArtCNNShader.all.first { .string($0.quality) == arguments["quality"] && .string($0.variant) == arguments["variant"] }
         guard let shader else { throw ModuleError(.failed, "no such shader") }
-        return [ArtCNNNode(shader: shader, host: host)]
+        return [DoublingNode(shader: shader, host: host)]
     }
 }

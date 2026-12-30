@@ -35,7 +35,7 @@ swift test                   # 較快：swift test -c release -Xswiftc -enable-t
 ../scripts/check.sh --benchmark ArtCNN   # 每幀的 GPU 時間與中間紋理（1080p 放大到 2160p）
 ```
 
-- `scripts/generate.py` 由 GLSL 產生 `Sources/ArtCNN/Shaders/*.metal` 與 `Catalog.swift`；合併卷積、畫面邊緣與分段執行的規則見其開頭。
+- `scripts/generate.py` 由 GLSL 產生 `Sources/ArtCNN/Shaders/*.metal` 與 `Catalog.swift`；合併卷積、畫面邊緣與分段執行的規則見 `Shared/scripts/artcnn_msl.py` 的開頭。
 - 只收錄穩定的 C4F16、C4F32 與其 DS、DN；要加時列入 `scripts/artcnn.py` 的 `FILES`。
 
 ## 授權
