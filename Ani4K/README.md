@@ -6,7 +6,7 @@ A [Flow](https://flow.lanstar.dev) module (`dev.lanstar.ani4k`) that upscales th
 
 ## Usage
 
-The module is not in Community Modules. With Flow 0.2.0 or later, install the `.flowmodule` or [build it](#development), then add Ani4K & AniSD to **Postprocessing** in **Settings › Processing** (`dev.lanstar.ani4k.upscale` in `render.display-nodes`).
+[Install](../README.md#installation) the module and add Ani4K & AniSD to **Postprocessing** in **Settings › Processing** (`dev.lanstar.ani4k.upscale` in `render.display-nodes`).
 
 | Parameter | Values |
 | --- | --- |

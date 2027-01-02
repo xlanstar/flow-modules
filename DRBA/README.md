@@ -4,7 +4,7 @@ A [Flow](https://flow.lanstar.dev) module (`dev.lanstar.drba`) that adds frames 
 
 ## Usage
 
-Needs a Flow that supports `frame.node.window`: the first version after 0.2.0. Flow 0.2.0 refuses to install it.
+Needs Flow 0.3.0 or later; 0.2.0 refuses to install it.
 
 [Install](../README.md#installation) the module and add DRBA to **Preprocessing** (`dev.lanstar.drba.interpolate` in `render.frame-nodes`).
 

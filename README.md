@@ -4,10 +4,10 @@ Official modules for [Flow](https://flow.lanstar.dev). Flow maintains them but d
 
 | Module | id | Description | License |
 | --- | --- | --- | --- |
-| [Ani4K & AniSD](Ani4K/) | `dev.lanstar.ani4k` | Upscales the luma of animation. Not in Community Modules; install it yourself | MIT; weights CC BY-NC 4.0, **no commercial use** |
+| [Ani4K & AniSD](Ani4K/) | `dev.lanstar.ani4k` | Upscales the luma of animation | MIT; weights CC BY-NC 4.0, **no commercial use** |
 | [Anime4K](Anime4K/) | `dev.lanstar.anime4k` | Restores and upscales animation | MIT |
 | [ArtCNN](ArtCNN/) | `dev.lanstar.artcnn` | Upscales the luma of animation and illustrations | MIT |
-| [DRBA](DRBA/) | `dev.lanstar.drba` | Interpolates animation to 60 or 120 fps. Needs a Flow version after 0.2.0 | MIT |
+| [DRBA](DRBA/) | `dev.lanstar.drba` | Interpolates animation to 60 or 120 fps. Needs Flow 0.3.0 | MIT |
 | [FSRCNNX](FSRCNNX/) | `dev.lanstar.fsrcnnx` | Upscales the luma of live action and animation | LGPL-3.0-or-later |
 | [k7 Anime](K7Anime/) | `dev.lanstar.k7anime` | Upscales modern animation with clean lines | MIT |
 | [NNEDI3](NNEDI3/) | `dev.lanstar.nnedi3` | Upscales luma with smooth edges and little aliasing | GPL-3.0-or-later |
