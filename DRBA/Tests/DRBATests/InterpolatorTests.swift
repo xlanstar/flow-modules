@@ -162,7 +162,7 @@ struct InterpolatorTests {
 
     // MARK: Encoding
 
-    @Test func usesEachKernelOfTheLibrary() throws {
+    @Test(.requiresMetal4) func usesEachKernelOfTheLibrary() throws {
         let run = try InterpolatorRun(size: size, pixelFormat: .p010)
         let interpolator = run.interpolator
         let steps = [
