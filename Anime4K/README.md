@@ -1,33 +1,33 @@
 # Anime4K
 
-[Flow](https://flow.lanstar.dev) 的模組（`dev.lanstar.anime4k`）：還原並放大動畫。把 [Anime4K](https://github.com/bloc97/Anime4K) v4.0.1 的 mpv shader 改寫成 Metal，與 mpv 的輸出比對，PSNR 在 66 dB 以上。
+A [Flow](https://flow.lanstar.dev) module (`dev.lanstar.anime4k`) that restores and upscales animation. It ports the mpv shaders of [Anime4K](https://github.com/bloc97/Anime4K) v4.0.1 to Metal and matches mpv's output with a PSNR of at least 66 dB.
 
-## 使用
+## Usage
 
-在 Flow 0.2.0 以上的「設定 › 模組」從 Community Modules 安裝，再到「設定 › 處理」的「後處理」清單加入 Anime4K（即 `render.display-nodes` 的 `dev.lanstar.anime4k.mode`）。參數為：
+[Install](../README.md#installation) the module and add Anime4K to **Postprocessing** (`dev.lanstar.anime4k.mode` in `render.display-nodes`).
 
-| 參數 | 值 |
+| Parameter | Values |
 | --- | --- |
-| `mode` | `A`（預設，模糊或壓縮痕跡明顯，如多數 1080p 動畫）、`B`（輕微模糊、有振鈴或鋸齒，如多數 720p 動畫）、`C`（幾乎沒有劣化）；`A+A`、`B+B`、`C+A` 放大後再還原一次，更銳利，只適合放大 2 倍以上 |
-| `quality` | `HQ`（預設）、`Fast` |
+| `mode` | `A` (default): strong blur or compression artifacts, as in most 1080p animation<br>`B`: slight blur, ringing, or aliasing, as in most 720p animation<br>`C`: almost no degradation<br>`A+A`, `B+B`, `C+A`: restore again after upscaling. Sharper; only for upscaling 2x or more |
+| `quality` | `HQ` (default), `Fast` |
 
-即 Anime4K [官方的 12 種組合](https://github.com/bloc97/Anime4K/blob/v4.0.1/GLSL_Instructions.md)。可加入多次，各自獨立。畫面不需放大時只還原。1080p 放大到 2160p 時，每幀的 GPU 時間（M4 Max）HQ 為 3～7 ms、Fast 為 1～3 ms，中間紋理為 40 與 17 MB。
+These are Anime4K's [12 official combinations](https://github.com/bloc97/Anime4K/blob/v4.0.1/GLSL_Instructions.md). You can add the node several times; each works on its own. If the picture needs no upscaling, it is only restored.
 
-## 開發
+From 1080p to 2160p on an M4 Max:
 
-需要 Apple Silicon、macOS 26、Swift 6.2 與 Metal Toolchain。全部檢查見[根目錄的 README](../README.md#開發)。
+| | GPU time per frame | Intermediate textures |
+| --- | --- | --- |
+| `HQ` | 3–7 ms | 40 MB |
+| `Fast` | 1–3 ms | 17 MB |
 
-```sh
-export FLOW_SDK=<Flow 的 checkout>/Packages/ModuleSDK   # 不設時使用已發行的 flow-module-sdk
-scripts/make-goldens.py      # mpv 的參考輸出（需 mpv、ffmpeg）；沒有時略過與 mpv 的比對
-swift test                   # 較快：swift test -c release -Xswiftc -enable-testing
-../scripts/check.sh --benchmark Anime4K   # 各模式每幀的 GPU 時間與中間紋理（1080p 放大到 2160p）
-```
+## Development
 
-- `scripts/generate.py` 由 GLSL 產生 `Sources/Anime4K/Shaders/` 的 CNN 與 `Catalog.swift`；合併 pass、減少運算與分段執行的規則見其開頭。`ClampHighlights.metal` 與 `Resample.metal`（AutoDownscalePre）為手寫。
-- 每個 shader 在每個 hook 為一個節點，順序同 mpv 的 `glsl-shaders`；依輸出尺寸不需要的由 `configure` 略過。
-- 只收錄官方組合用到的 shader；其他大小（L、UL 等）不在內，要加時列入 `scripts/anime4k.py` 的 `FILES` 與 `_modes`。
+Setup and commands are in the [root README](../README.md#development).
 
-## 授權
+- `scripts/generate.py` writes the CNNs in `Sources/Anime4K/Shaders/` and `Catalog.swift` from the GLSL. Its header explains how it merges passes, saves operations, and runs in bands. `ClampHighlights.metal` and `Resample.metal` (AutoDownscalePre) are written by hand.
+- Each shader is one node per hook, in the order of mpv's `glsl-shaders`. `configure` skips those the output size does not need.
+- Only the shaders of the official combinations are included. To add other sizes (L, UL, and so on), list them in `FILES` and `_modes` in `scripts/anime4k.py`.
 
-MIT，見 [LICENSE](LICENSE)（含 Anime4K 的授權聲明；AutoDownscalePre 為 public domain）。
+## License
+
+MIT, see [LICENSE](LICENSE), which includes Anime4K's notice. AutoDownscalePre is in the public domain.

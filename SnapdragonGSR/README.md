@@ -1,35 +1,39 @@
 # Snapdragon GSR & QuickSRNet
 
-[Flow](https://flow.lanstar.dev) 的模組（`dev.lanstar.snapdragon-gsr`）：Qualcomm 公開的兩種放大方法，速度快的 [Snapdragon GSR](https://github.com/SnapdragonGameStudios/snapdragon-gsr) 1 與類神經網路 [QuickSRNet](https://github.com/quic/aimet-model-zoo/blob/develop/aimet_zoo_torch/quicksrnet/QuickSRNet.md)。把 [mpv_PlayKit](https://github.com/hooke007/mpv_PlayKit) 的 mpv shader 改寫成 Metal，並與 mpv 的輸出比對。非 Qualcomm 的產品，亦未經其認可。
+A [Flow](https://flow.lanstar.dev) module (`dev.lanstar.snapdragon-gsr`) with two upscalers published by Qualcomm: the fast [Snapdragon GSR](https://github.com/SnapdragonGameStudios/snapdragon-gsr) 1 and the neural network [QuickSRNet](https://github.com/quic/aimet-model-zoo/blob/develop/aimet_zoo_torch/quicksrnet/QuickSRNet.md). It ports the mpv shaders of [mpv_PlayKit](https://github.com/hooke007/mpv_PlayKit) to Metal and compares them with mpv's output. It is not a Qualcomm product and not endorsed by Qualcomm.
 
-## 使用
+## Usage
 
-在 Flow 0.2.0 以上的「設定 › 模組」從 Community Modules 安裝，再到「設定 › 處理」的「後處理」清單加入（即 `render.display-nodes`）。
+[Install](../README.md#installation) the module and add either node to **Postprocessing** (`render.display-nodes`). HDR is untested with both.
 
-**Snapdragon GSR**（`dev.lanstar.snapdragon-gsr.sgsr`）一次放大到輸出的大小，並銳化邊緣。寬、高都放大時才執行。
+### Snapdragon GSR
 
-| 參數 | 值 |
+`dev.lanstar.snapdragon-gsr.sgsr` upscales to the output size in one step and sharpens edges. It runs only when both width and height grow.
+
+| Parameter | Values |
 | --- | --- |
-| `variant` | `RGB`（預設，依 G 銳化 R、G、B）、`Luma`（只處理亮度，色度由 Flow 以 bilinear 放大；RGB 來源不執行） |
-| `sharpness` | 銳化的強度，1–8，預設 2 |
-| `threshold` | 相鄰像素相差多少才算邊緣，0–32（以 8-bit 計），預設 8；越小，銳化的範圍越大 |
+| `variant` | `RGB` (default): sharpens R, G, and B by the edges in G<br>`Luma`: only luma; Flow upscales chroma with bilinear. RGB sources are skipped |
+| `sharpness` | Strength of the sharpening, 1–8, default 2 |
+| `threshold` | How much neighboring pixels must differ to count as an edge, 0–32 in 8-bit steps, default 8. Lower values sharpen more of the picture |
 
-**QuickSRNet**（`dev.lanstar.snapdragon-gsr.quicksrnet`）以自然影像訓練，重建 R、G、B。
+### QuickSRNet
 
-| 參數 | 值 |
+`dev.lanstar.snapdragon-gsr.quicksrnet` reconstructs R, G, and B. It was trained on natural images.
+
+| Parameter | Values |
 | --- | --- |
-| `model` | `Small`（預設）、`Medium`（1.8 至 2.3 倍的 GPU 時間） |
+| `model` | `Small` (default)<br>`Medium`: 1.8 to 2.3 times the GPU time |
 
-- 依輸出的大小自動選擇倍率：寬、高都放大超過 1.2 倍時為 2 倍，超過 2.2 倍時為 3 倍，超過 3.2 倍時為 4 倍，其餘由 Flow 縮放；1.2 倍以下不執行。
-- 輸出限制在 0–1；Snapdragon GSR 則不限制未銳化的像素。
+- The output size decides the factor: 2x when both width and height grow by more than 1.2x, 3x above 2.2x, and 4x above 3.2x. Flow scales the rest. At 1.2x or less it does not run.
+- Output is clamped to 0–1. Snapdragon GSR does not clamp pixels it leaves unsharpened.
 
-兩者的 HDR 均未經測試。
+### Performance
 
-放大到 2160p 時，每幀的 GPU 時間與中間紋理（M4 Max 實測，初步數據，在 GPU 有其他負載的機器上取最小值）：
+Upscaling to 2160p on an M4 Max (preliminary: the minimum on a machine whose GPU had other work):
 
-| | 來源 | GPU 時間 | 記憶體 |
+| | Source | GPU time per frame | Intermediate textures |
 | --- | --- | --- | --- |
-| Snapdragon GSR | 1080p | 0.3 ms | 無 |
+| Snapdragon GSR | 1080p | 0.3 ms | none |
 | QuickSRNet `Small` | 1080p | 10.1 ms | 90 MB |
 | | 720p | 5.5 ms | 118 MB |
 | | 540p | 4.5 ms | 66 MB |
@@ -37,27 +41,20 @@
 | | 720p | 11 ms | 118 MB |
 | | 540p | 8 ms | 66 MB |
 
-## 開發
+## Development
 
-需要 Apple Silicon、macOS 26、Swift 6.2 與 Metal Toolchain。全部檢查見[根目錄的 README](../README.md#開發)。
+Setup and commands are in the [root README](../README.md#development).
 
-```sh
-export FLOW_SDK=<Flow 的 checkout>/Packages/ModuleSDK   # 不設時使用已發行的 flow-module-sdk
-scripts/make-goldens.py      # mpv 的參考輸出（需 mpv、ffmpeg）；沒有時略過與 mpv 的比對
-swift test                   # 較快：swift test -c release -Xswiftc -enable-testing
-../scripts/check.sh --benchmark SnapdragonGSR   # 每幀的 GPU 時間與中間紋理
-```
+- Snapdragon GSR is written by hand in `Sources/SnapdragonGSR/Shaders/SGSR.metal`. `scripts/generate.py` writes QuickSRNet's `Shaders/QuickSRNet_*.metal` and `Catalog.swift` from the GLSL. The headers of `playkit_cnn.py` and `playkit_msl.py` in `Shared/scripts/` explain the parsing and porting rules.
+- Snapdragon GSR hooks `main` (`Luma`: `plane(luma)`), as in mpv, and so reads the source's transfer function. A sampler at `scale` could be merged into Flow's pass, but Flow does not run list entries at `scale`, and the picture there is sigmoidal by default, which changes the meaning of the edge threshold.
+- PSNR against mpv:
+  - **Snapdragon GSR**: at least 62 dB. At 3x, some pixels fall exactly on the center of a source pixel, and rounding decides which side mpv takes; with those pixels it is 45 dB. The port always takes the same side. With the GLSL changed to do so too, it is at least 67 dB.
+  - **QuickSRNet**: 49 to 56 dB. Some weights are as large as 28 and cancel each other out, and mpv computes in half precision: mpv itself is only 49.5 to 54.6 dB from a 64-bit computation (8-bit source, output at the network's factor; see `scripts/measure-precision.py`). Even an exact port would not reach 55 dB there. The port sums in single precision and is at least 57 dB from mpv with the GLSL changed to single precision.
+- Not included:
+  - `QCOM_SGEDS_ms_RT`: it runs after upscaling but reads the original picture, so it needs the picture's position and rotation in the output, which the SDK does not provide.
+  - QuickSRNet 1.5x: the network has a different form, and 2x already runs from 1.2x.
+  - QuickSRNet Large: mpv_PlayKit does not have it.
 
-- Snapdragon GSR 手寫於 `Sources/SnapdragonGSR/Shaders/SGSR.metal`。`scripts/generate.py` 由 GLSL 產生 QuickSRNet 的 `Shaders/QuickSRNet_*.metal` 與 `Catalog.swift`；解析與改寫的規則見 `Shared/scripts/playkit_cnn.py` 與 `playkit_msl.py` 的開頭。
-- Snapdragon GSR 掛在 `main`（`Luma` 為 `plane(luma)`），與 mpv 相同，讀到的是來源的轉換函數。`scale` 的 sampler 可併入 Flow 的 pass，但 Flow 不執行清單項目在 `scale` 的節點，且該處預設為 sigmoid，邊緣門檻的意義不同。
-- 與 mpv 的 PSNR：
-  - Snapdragon GSR 在 62 dB 以上。3 倍時有一部分像素正好落在來源像素的中心，mpv 取哪一側由捨入決定，連同這些像素為 45 dB；此處固定取同一側，GLSL 也這樣改時為 67 dB 以上。
-  - QuickSRNet 為 49 至 56 dB。有些權重大到 28 而互相抵銷，mpv 以半精度計算，自己與 64 位元計算的結果也只有 49.5 至 54.6 dB（8-bit 來源、輸出為網路的倍率，見 `scripts/measure-precision.py`），完全精確的改寫在此也到不了 55 dB。此處以單精度加總，與 GLSL 改為單精度的 mpv 相比為 57 dB 以上。
-- 不收錄：
-  - `QCOM_SGEDS_ms_RT`：它在放大後讀取放大前的畫面，需要畫面在輸出中的位置與旋轉，SDK 未提供。
-  - QuickSRNet 的 1.5 倍：網路的形式不同，而 2 倍從 1.2 倍起就執行。
-  - QuickSRNet Large：mpv_PlayKit 沒有。
+## License
 
-## 授權
-
-MIT，見 [LICENSE](LICENSE)（含 Snapdragon GSR 與 QuickSRNet 的 BSD 3-Clause 授權聲明）。
+MIT, see [LICENSE](LICENSE), which includes the BSD 3-Clause notices of Snapdragon GSR and QuickSRNet.

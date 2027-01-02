@@ -1,15 +1,16 @@
 # Flow Modules
 
-Flow 的官方模組，每個資料夾一個模組，各有自己的 package、`flowmodule.json`、`LICENSE` 與版本。設計見 Flow repository 的 `docs/architecture/modules.md#官方模組`，SDK 見其 `docs/module-sdk.md`。
+Flow's official modules, one folder each with its own package, `flowmodule.json`, `LICENSE`, and version. In the Flow repository, `docs/architecture/modules.md#official-modules` covers the design and `docs/module-sdk.md` the SDK.
 
 ## Conventions
 
-- 模組 id 為 `dev.lanstar.<名稱>`；元件、節點類型與 Property 的 id 以模組 id 加 `.` 開頭
-- 只用模組 SDK 的公開 API；缺的能力補在 Flow 的 SDK，不在此繞過
-- `encode` 在 Render 執行緒每幀執行：不可阻塞、上鎖或配置記憶體
-- 兩個以上的模組用到的程式碼與腳本才移到 `Shared/`，且不為個別模組加旗標；`Sources/`、`Shaders/`、`Tests/` 以 symlink 編進各模組自己的 target（類別因此不同名），改動後檢查全部模組；改了 `Shared/Sources/` 或 `Shared/Shaders/`，受影響而已發行的模組都要出新版本
-- 產生的檔案只改產生它的腳本；下載的原始 shader 與參考圖不提交
-- 收錄第三方 shader 或模型前確認授權，並在該模組的 `LICENSE` 附上聲明；`LICENSE.txt` 是指向 `Shared/LICENSE-flow-module-sdk.txt` 的 symlink，兩者都會打包
-- 提交前執行 `scripts/check.sh [模組]`（同 CI，但含需要 GPU 的測試；`FLOW_SDK` 見 README）；有 `goldens/` 腳本的模組先產生，否則略過比對
-- 測試依能力略過並註明原因，不看是否在 CI
-- 文件跟註解必須簡短；實作註解只寫 Why
+- Module ids are `dev.lanstar.<name>`. Ids of components, node types, and Properties start with the module id and `.`
+- Use only the public API of the module SDK. Add what it lacks to the SDK in Flow; don't work around it here
+- `encode` runs on the Render thread every frame: never block, lock, or allocate memory in it
+- Move code or scripts to `Shared/` only when two or more modules use them, and add no flags for single modules
+- Symlinks compile `Shared/`'s `Sources/`, `Shaders/`, and `Tests/` into each module's own target, so its classes have a different name in each module. After changing them, check every module. After changing `Shared/Sources/` or `Shared/Shaders/`, release a new version of every affected module already published
+- Change generated files only through the script that writes them. Don't commit downloaded shaders or reference pictures
+- Before adding a third-party shader or model, check its license and put its notice in the module's `LICENSE`. `LICENSE.txt` is a symlink to `Shared/LICENSE-flow-module-sdk.txt`; both are packed
+- Before committing, run `scripts/check.sh [<module>...]`: what CI runs, plus the tests that need a GPU. See the README for `FLOW_SDK`. Run a module's `scripts/make-goldens.py` first, or the comparisons are skipped
+- Tests skip by capability and say why, never by whether they run in CI
+- Write docs and comments in English and keep them short. Implementation comments say only why

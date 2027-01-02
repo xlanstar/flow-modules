@@ -1,48 +1,49 @@
 # DRBA
 
-[Flow](https://flow.lanstar.dev) 的模組（`dev.lanstar.drba`）：在影片的畫格之間補出中間的畫格，讓動作更順。把 [DistilDRBA](https://github.com/routineLife1/DistilDRBA) 的 v2_lite（`db51bde`）改寫成 Metal，與 PyTorch 的輸出比對，PSNR 在 62 dB 以上，差異來自半精度。
+A [Flow](https://flow.lanstar.dev) module (`dev.lanstar.drba`) that adds frames between those of the video for smoother motion. It ports v2_lite of [DistilDRBA](https://github.com/routineLife1/DistilDRBA) (`db51bde`) to Metal and matches PyTorch's output with a PSNR of at least 62 dB. The difference comes from half precision.
 
-## 使用
+## Usage
 
-需要支援 `frame.node.window` 的 Flow，即 0.2.0 之後的下一版；0.2.0 不會安裝它。在「設定 › 模組」從 Community Modules 安裝，再到「設定 › 處理」的「預先處理」清單加入 DRBA（即 `render.frame-nodes` 的 `dev.lanstar.drba.interpolate`）。參數為：
+Needs a Flow that supports `frame.node.window`: the first version after 0.2.0. Flow 0.2.0 refuses to install it.
 
-| 參數 | 值 |
+[Install](../README.md#installation) the module and add DRBA to **Preprocessing** (`dev.lanstar.drba.interpolate` in `render.frame-nodes`).
+
+| Parameter | Values |
 | --- | --- |
-| `rate` | `60 fps`（預設）、`120 fps`、`2x`（來源的 2 倍） |
+| `rate` | `60 fps` (default), `120 fps`, `2x` (twice the source) |
 
-- `60 fps` 與 `120 fps` 依來源決定是否除以 1.001：23.976 fps 補成 59.94 fps，24 fps 補成 60 fps。
-- 來源的畫格率不明，或目標不到它的 1.5 倍（如 50 fps 補成 60 fps）時不執行。
-- 只算 Y'CbCr 的 4:2:0、4:2:2 與 4:4:4（8、10-bit）；RGB 與灰階來源不執行。
-- 光流在畫面的 1/4 上計算（短邊超過 1440 時為 1/8），再直接混合原始的 Y'、Cb、Cr 平面，不轉換色彩。
-- 兩格之間是場景切換時，輸出較近的一格（相似度與門檻同 DistilDRBA 的 `check_scene`）。
-- 前後兩格沒有變化（動畫常把同一張畫重複兩、三格）或中間是場景切換時，不執行網路；只有局部變化時，只計算變化處與周圍 128 像素以上（4K 為 256），其餘沿用較近的一格。
-- 網路可能只以 SDR 動畫訓練，HDR 未經測試；它只影響光流，不影響顏色。
+- `60 fps` and `120 fps` are divided by 1.001 if the source is: 23.976 fps becomes 59.94 fps, 24 fps becomes 60 fps.
+- It does not run if the source's frame rate is unknown or the target is less than 1.5 times it, such as 50 to 60 fps.
+- It supports 8-bit and 10-bit Y'CbCr in 4:2:0, 4:2:2, and 4:4:4. RGB and grayscale sources are skipped.
+- Optical flow is computed at 1/4 of the picture's size, or 1/8 if the short side is over 1440. The original Y', Cb, and Cr planes are then blended directly, without color conversion.
+- At a scene change, the output is the nearer frame. Similarity and threshold are those of DistilDRBA's `check_scene`.
+- The network does not run at a scene change or between identical frames; animation often repeats a drawing for two or three frames. If only part of the picture changes, only that part and at least 128 pixels around it (256 for 4K) are computed; the rest comes from the nearer frame.
+- The network was probably trained only on SDR animation, and HDR is untested. It affects only the optical flow, not the colors.
 
-整張畫面都在動時，每張輸出的 GPU 時間（M4 Max，初步數字：量測時 GPU 另有負載）與記憶體：
+GPU time per output frame when the whole picture moves, on an M4 Max (preliminary, measured while the GPU had other work):
 
-| | 輸出 | 含一張新的來源畫格 | 記憶體 |
+| | Output | With a new source frame | Memory |
 | --- | --- | --- | --- |
 | 1080p | 1.4 ms | 1.7 ms | 86 MB |
 | 2160p | 2.0 ms | 2.3 ms | 86 MB |
 
-記憶體含權重的 18 MB。DRBA 示範影片（動作多）的三段各 90 格，平均每張輸出比每次都算整張少用 26% 的 GPU 時間（60 fps）；全畫面都在動的一段少 4%，另兩段少 43% 與 29%。
+Memory includes 18 MB of weights. In three 90-frame clips of DRBA's demo video, which has much motion, computing only the changes saves 26% of the GPU time per output on average at 60 fps: 4% in the clip where the whole picture moves, 43% and 29% in the others.
 
-## 開發
+## Development
 
-需要 Apple Silicon、macOS 26、Swift 6.2 與 Metal Toolchain。全部檢查見[根目錄的 README](../README.md#開發)。
+Setup and commands are in the [root README](../README.md#development), with these differences:
 
-```sh
-export FLOW_SDK=<Flow 的 checkout>/Packages/ModuleSDK   # SDK 0.4.0 發行前必須設定
-scripts/make-goldens.py      # PyTorch 的參考輸出（需 uv、ffmpeg）；沒有時略過比對
-swift test -c release -Xswiftc -enable-testing
-../scripts/check.sh --benchmark DRBA   # GPU 時間與記憶體
-```
+- Until SDK 0.4.0 is released, `FLOW_SDK` must be set.
+- `scripts/make-goldens.py` makes the reference pictures with PyTorch and needs uv and ffmpeg.
+- Run the tests in release: `swift test -c release -Xswiftc -enable-testing`.
 
-- `scripts/generate.py` 由固定版本的 `v2_lite.pkl` 產生 `Sources/DRBA/Resources/v2_lite.weights`（半精度，格式見其開頭）；檔案隨 repository 提交，不需下載即可建置。
-- `FrameInterpolator` 以畫格的 `index` 保留每張來源畫格的特徵，跳號即重新計算；相同三格之間的輸出另共用各區塊第一層卷積中只與特徵有關的部分。
-- 變化處由 `findChange` 在 GPU 上找，下一張輸出才讀得到；還不知道時計算整張。
-- 卷積以 SIMD group 的 8 × 8 矩陣相乘，殘差卷積另用 Winograd F(2×2, 3×3)；改動後比對 goldens。
+How it works:
 
-## 授權
+- `scripts/generate.py` writes `Sources/DRBA/Resources/v2_lite.weights` from a pinned `v2_lite.pkl`, in half precision; its header describes the format. The file is committed, so building downloads nothing.
+- `FrameInterpolator` keeps the features of each source frame by the frame's `index` and computes them again after a gap. Outputs between the same three frames also share the part of each block's first convolution that depends only on the features.
+- `findChange` finds the changed part on the GPU, so only the next output can read it. Until it is known, the whole picture is computed.
+- Convolutions multiply 8 × 8 matrices in SIMD groups; the residual ones also use Winograd's F(2×2, 3×3). Compare with the goldens after changing them.
 
-MIT，見 [LICENSE](LICENSE)（含 DistilDRBA、VS-DistilDRBA 與 Practical-RIFE 的授權聲明）。權重只由 DistilDRBA repository 的 MIT 授權涵蓋：作者沒有另外說明權重的授權，也沒有說明訓練資料。
+## License
+
+MIT, see [LICENSE](LICENSE), which includes the notices of DistilDRBA, VS-DistilDRBA, and Practical-RIFE. Only the MIT license of the DistilDRBA repository covers the weights: the author states neither a separate license for them nor the training data.

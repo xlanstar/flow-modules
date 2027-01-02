@@ -1,34 +1,51 @@
 # Flow Modules
 
-[Flow](https://flow.lanstar.dev) 的官方模組：由 Flow 維護、不隨 App 出貨，以[模組 SDK](https://flow.lanstar.dev/docs/module-sdk) 開發，經「設定 › 模組」的 Community Modules 安裝。
+Official modules for [Flow](https://flow.lanstar.dev). Flow maintains them but does not ship them with the app. They are built with the [module SDK](https://flow.lanstar.dev/docs/module-sdk).
 
-| 模組 | id | 說明 | 授權 |
+| Module | id | Description | License |
 | --- | --- | --- | --- |
-| [Ani4K & AniSD](Ani4K/) | `dev.lanstar.ani4k` | 動畫的亮度放大；不在 Community Modules，須自行安裝 | MIT；權重為 CC BY-NC 4.0，**不可用於商業用途** |
-| [Anime4K](Anime4K/) | `dev.lanstar.anime4k` | 動畫的還原與放大 | MIT |
-| [ArtCNN](ArtCNN/) | `dev.lanstar.artcnn` | 動畫與插畫的亮度放大 | MIT |
-| [DRBA](DRBA/) | `dev.lanstar.drba` | 把動畫補格到 60 或 120 fps；需要 Flow 0.2.0 之後的版本 | MIT |
-| [FSRCNNX](FSRCNNX/) | `dev.lanstar.fsrcnnx` | 實拍與動畫的亮度放大 | LGPL-3.0-or-later |
-| [k7 Anime](K7Anime/) | `dev.lanstar.k7anime` | 線條清晰的現代動畫的放大 | MIT |
-| [NNEDI3](NNEDI3/) | `dev.lanstar.nnedi3` | 亮度放大，邊緣平滑而少鋸齒 | GPL-3.0-or-later |
-| [Snapdragon GSR & QuickSRNet](SnapdragonGSR/) | `dev.lanstar.snapdragon-gsr` | 快速的放大與銳化，及自然影像的放大 | MIT 與 BSD-3-Clause |
+| [Ani4K & AniSD](Ani4K/) | `dev.lanstar.ani4k` | Upscales the luma of animation. Not in Community Modules; install it yourself | MIT; weights CC BY-NC 4.0, **no commercial use** |
+| [Anime4K](Anime4K/) | `dev.lanstar.anime4k` | Restores and upscales animation | MIT |
+| [ArtCNN](ArtCNN/) | `dev.lanstar.artcnn` | Upscales the luma of animation and illustrations | MIT |
+| [DRBA](DRBA/) | `dev.lanstar.drba` | Interpolates animation to 60 or 120 fps. Needs a Flow version after 0.2.0 | MIT |
+| [FSRCNNX](FSRCNNX/) | `dev.lanstar.fsrcnnx` | Upscales the luma of live action and animation | LGPL-3.0-or-later |
+| [k7 Anime](K7Anime/) | `dev.lanstar.k7anime` | Upscales modern animation with clean lines | MIT |
+| [NNEDI3](NNEDI3/) | `dev.lanstar.nnedi3` | Upscales luma with smooth edges and little aliasing | GPL-3.0-or-later |
+| [Snapdragon GSR & QuickSRNet](SnapdragonGSR/) | `dev.lanstar.snapdragon-gsr` | Fast upscaling with sharpening, and upscaling of natural images | MIT and BSD-3-Clause |
 
-## 開發
+## Installation
+
+Unless its README says otherwise, a module needs Flow 0.2.0 or later:
+
+1. Install it from Community Modules in **Settings › Modules**.
+2. Add it in **Settings › Processing**, to the list its README names.
+
+## Development
+
+Needs Apple Silicon, macOS 26, Swift 6.2, and the Metal Toolchain.
 
 ```sh
-export FLOW_SDK=<Flow 的 checkout>/Packages/ModuleSDK   # 以該 checkout 的 SDK 與 flow-module；不設時用已發行的
-scripts/check.sh             # 全部模組，或指定資料夾，如 scripts/check.sh Anime4K
-scripts/check.sh --benchmark # 只量每幀的 GPU 時間與中間紋理
+# Use the SDK and flow-module of a Flow checkout. Unset: the released ones.
+export FLOW_SDK=<Flow checkout>/Packages/ModuleSDK
+
+# In a module's folder
+flow-module build         # builds the .flowmodule
+scripts/make-goldens.py   # reference pictures; needs mpv and ffmpeg. Without them, comparisons are skipped
+swift test                # faster: swift test -c release -Xswiftc -enable-testing
+
+# In the root folder; all modules, or only those given, such as Anime4K
+scripts/check.sh [<module>...]               # all checks
+scripts/check.sh --benchmark [<module>...]   # only GPU time per frame and memory of intermediate textures
 ```
 
-CI 對每個 pull request、`main` 的 push 與每週以 Flow 的 `main` 與已發行的 SDK 各執行一次同一個腳本。其 runner 沒有 Metal 4 GPU，執行 shader 的測試（含與 mpv 的比對）只在本機執行，提交前先在本機跑過；略過的項目列在最後。
+CI runs `scripts/check.sh` on every pull request, on every push to `main`, and weekly, once with the SDK of Flow's `main` and once with the released one. Its runners have no Metal 4 GPU, so tests that run shaders, such as the comparisons with mpv, only run locally: run the script before committing. It lists skipped tests at the end.
 
-## 發行
+## Releasing
 
-1. 更新模組的 `flowmodule.json` 的 `version`，跑過 `scripts/check.sh`。
-2. 在乾淨的 checkout 以已發行的 SDK 與 `flow-module` 執行 `flow-module build`，附到 tag `<模組>-v<version>` 的 release；`.dSYM` 自行保存。
-3. 在 Flow 的 `community/modules.json` 更新該模組並部署官網，使用者才看得到新版本。
+1. Raise `version` in the module's `flowmodule.json` and run `scripts/check.sh`.
+2. In a clean checkout, run `flow-module build` with the released SDK and `flow-module`. Attach the result to a release tagged `<module>-v<version>`, and keep the `.dSYM` yourself.
+3. Update the module in Flow's `community/modules.json` and deploy the website. Only then do users see the new version.
 
-## 授權
+## License
 
-除[上表](#flow-modules)另有註明的模組外為 MIT，見 [LICENSE](LICENSE)；各模組見其資料夾的 `LICENSE`（含第三方的聲明）與 `LICENSE.txt`（建置時連結的 `flow-module-sdk`，Apache-2.0）。
+MIT, see [LICENSE](LICENSE), except for the modules marked otherwise [above](#flow-modules). Each module's folder has its `LICENSE`, with third-party notices, and `LICENSE.txt` for `flow-module-sdk` (Apache-2.0), which is linked into the build.

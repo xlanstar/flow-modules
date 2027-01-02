@@ -1,43 +1,36 @@
 # ArtCNN
 
-[Flow](https://flow.lanstar.dev) 的模組（`dev.lanstar.artcnn`）：把動畫與插畫的亮度放大 2 倍。把 [ArtCNN](https://github.com/Artoriuz/ArtCNN) 的 mpv shader（同 v1.6.2）改寫成 Metal，與 mpv 的輸出比對，PSNR 在 55 dB 以上，差異大多來自 mpv 自己的捨入。
+A [Flow](https://flow.lanstar.dev) module (`dev.lanstar.artcnn`) that upscales the luma of animation and illustrations 2x. It ports the mpv shaders of [ArtCNN](https://github.com/Artoriuz/ArtCNN) (the same as in v1.6.2) to Metal and matches mpv's output with a PSNR of at least 55 dB. Most of the difference is mpv's own rounding.
 
-## 使用
+## Usage
 
-在 Flow 0.2.0 以上的「設定 › 模組」從 Community Modules 安裝，再到「設定 › 處理」的「後處理」清單加入 ArtCNN（即 `render.display-nodes` 的 `dev.lanstar.artcnn.upscale`）。參數為：
+[Install](../README.md#installation) the module and add ArtCNN to **Postprocessing** (`dev.lanstar.artcnn.upscale` in `render.display-nodes`).
 
-| 參數 | 值 |
+| Parameter | Values |
 | --- | --- |
-| `quality` | `HQ`（C4F32，細節與線條較準，約 4 倍的 GPU 時間）、`Fast`（預設，C4F16） |
-| `variant` | `Neutral`（預設，忠於來源）、`Denoise + Sharpen`（DS，降噪並銳化）、`Denoise + Soften`（DN，降噪並柔化） |
+| `quality` | `Fast` (default): C4F16<br>`HQ`: C4F32; more accurate detail and lines for about 4x the GPU time |
+| `variant` | `Neutral` (default): faithful to the source<br>`Denoise + Sharpen`: DS<br>`Denoise + Soften`: DN |
 
-- 只重建亮度；色度由 Flow 以 bilinear 放大到新的尺寸。RGB 來源沒有亮度平面，不執行。
-- 畫面的寬、高都放大超過 1.3 倍時才執行。輸出不是 2 倍時，其餘由 Flow 縮放。
-- 網路以 8-bit 的動畫與插畫訓練，HDR 未經測試。
+- Only luma is reconstructed; Flow upscales chroma to the new size with bilinear. RGB sources have no luma plane and are skipped.
+- It runs only when both width and height grow by more than 1.3x. If the output is not 2x, Flow scales the rest.
+- The networks were trained on 8-bit animation and illustrations. HDR is untested.
 
-1080p 放大到 2160p 時，每幀的 GPU 時間與中間紋理：
+GPU time per frame and intermediate textures from 1080p to 2160p:
 
-| | M4 Max（實測） | M1（估計） | 記憶體 |
+| | M4 Max (measured) | M1 (estimated) | Memory |
 | --- | --- | --- | --- |
-| `Fast` | 2.9 ms | 約 18 ms | 45 MB |
-| `HQ` | 11.8 ms | 約 74 ms | 90 MB |
+| `Fast` | 2.9 ms | about 18 ms | 45 MB |
+| `HQ` | 11.8 ms | about 74 ms | 90 MB |
 
-估計為依 GPU 運算速度換算，未在 M1 上執行：基本款的 M1 適合以 `Fast` 播放 24、30 fps；`HQ` 建議用於 Max 級的 GPU。來不及時 Flow 會自動略過。
+The estimates are scaled by GPU compute speed, not run on an M1. By them, a base M1 can play 24 and 30 fps with `Fast`; `HQ` is best on a Max GPU. Flow bypasses the node when the GPU can't keep up.
 
-## 開發
+## Development
 
-需要 Apple Silicon、macOS 26、Swift 6.2 與 Metal Toolchain。全部檢查見[根目錄的 README](../README.md#開發)。
+Setup and commands are in the [root README](../README.md#development).
 
-```sh
-export FLOW_SDK=<Flow 的 checkout>/Packages/ModuleSDK   # 不設時使用已發行的 flow-module-sdk
-scripts/make-goldens.py      # mpv 的參考輸出（需 mpv、ffmpeg）；沒有時略過與 mpv 的比對
-swift test                   # 較快：swift test -c release -Xswiftc -enable-testing
-../scripts/check.sh --benchmark ArtCNN   # 每幀的 GPU 時間與中間紋理（1080p 放大到 2160p）
-```
+- `scripts/generate.py` writes `Sources/ArtCNN/Shaders/*.metal` and `Catalog.swift` from the GLSL. The header of `Shared/scripts/artcnn_msl.py` explains how it merges convolutions, treats the picture's edges, and runs in bands.
+- Only the stable C4F16 and C4F32 and their DS and DN variants are included. To add others, list them in `FILES` in `scripts/artcnn.py`.
 
-- `scripts/generate.py` 由 GLSL 產生 `Sources/ArtCNN/Shaders/*.metal` 與 `Catalog.swift`；合併卷積、畫面邊緣與分段執行的規則見 `Shared/scripts/artcnn_msl.py` 的開頭。
-- 只收錄穩定的 C4F16、C4F32 與其 DS、DN；要加時列入 `scripts/artcnn.py` 的 `FILES`。
+## License
 
-## 授權
-
-MIT，見 [LICENSE](LICENSE)（含 ArtCNN 的授權聲明）。
+MIT, see [LICENSE](LICENSE), which includes ArtCNN's notice.
