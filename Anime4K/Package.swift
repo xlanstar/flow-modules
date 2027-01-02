@@ -7,7 +7,7 @@ let sdkPath = Context.environment["FLOW_SDK"].flatMap { $0.isEmpty ? nil : $0 }
 let sdk: Package.Dependency = if let sdkPath {
     .package(path: sdkPath)
 } else {
-    .package(url: "https://github.com/xlanstar/flow-module-sdk", from: "0.3.0")
+    .package(url: "https://github.com/xlanstar/flow-module-sdk", from: "0.4.0")
 }
 let sdkName = sdkPath?.split(separator: "/").last.map(String.init) ?? "flow-module-sdk"
 // Names the SDK after the module's id: Flow loads other Swift modules too, each with its own copy of it.
